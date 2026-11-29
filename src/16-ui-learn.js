@@ -5,6 +5,7 @@ const LX = {
   set: (pat, ch, arr) => { if (pat && ch) pat.notes[ch.id] = arr; },
   minorish: s => ['minor', 'harm', 'phryg', 'penmin', 'dorian', 'blues'].includes(s),
   r808: p => { let r = 24 + p.key; if (r < 28) r += 12; return r; },
+  rLow: p => 24 + p.key + (p.key < 2 ? 12 : 0),
   rMel: p => { let r = 60 + p.key; if (r < 64) r += 12; return r; },
   rKeys: p => { let r = 48 + p.key; if (r < 52) r += 12; return r; },
   inScale: (p, n) => { const sc = (SCALES[p.scale] || SCALES.minor)[1]; return !sc.length || sc.includes(((n - p.key) % 12 + 12) % 12); },
@@ -81,20 +82,58 @@ function pluggStart() {
 }
 
 const LEARN_REFS = [
-  { who: 'tewiq', what: 'попал', rows: [['Темп', '122 BPM'], ['Тональность', 'ля минор'], ['808', 'бьёт на каждую долю, нота меняется раз в полтакта'], ['Ударные', 'бочки нет, её делает 808; хлопки редкие; есть «стопы»'], ['Мелодия', 'яркие клавиши и колокольчик'], ['Громкость', '−8.9 LUFS, 1:46']] },
-  { who: 'greyrock, tewiq, madk1d', what: '', rows: [['Темп', '116 BPM'], ['Тональность', 'соль-диез минор'], ['808', 'главный звук, на 10 дБ громче всего; длинные ноты съезжают глайдом вниз'], ['Ударные', 'тихие, почти фон'], ['Мелодия', 'почти нет'], ['Громкость', '−8.8 LUFS, 2:00']] },
-  { who: 'shvdowkilla, soulrin', what: 'mode: stussy', rows: [['Темп', '92 BPM (или 184 вдвое)'], ['Тональность', 'фа минор'], ['808', 'короткие и неровные, глайды — пятая часть времени'], ['Ударные', 'редкие, хэты кучками по 3'], ['Мелодия', 'тёмная и мягкая'], ['Громкость', '−12.3 LUFS (тише остальных), 2:16']] },
+  { who: 'dabbackwood', what: '12 треков после августа 2024', rows: [['Темп', '126–148 BPM в 9 треках из 12, медленные — 88–112'], ['Тональность', 'всегда минор: ми, соль, до, си, ре, до-диез'], ['Бочка', 'на каждую долю, клэп часто прямо на ней'], ['808', 'играет между ударами бочки, бочка его подрезает; сильно перегружен'], ['Хэты', 'по восьмым на «и», без дроби, триолей почти нет'], ['Мелодия', 'тихая, на 10–14 дБ ниже 808: тянущийся синт, орган или короткие аккорды'], ['Громкость', '−5…−6.5 LUFS, 1:25–1:40']] },
+  { who: 'madk1d, VILLIAN', what: '8 миля, Династия', rows: [['Темп', '152 BPM'], ['Тональность', 'ре-диез минор и ре минор'], ['808', 'главный звук; нота держится больше такта и съезжает на следующую'], ['Ударные', 'редкие, на 7–16 дБ тише 808'], ['Мелодия', 'грязный тянущийся пэд'], ['Громкость', '−4.8…−5.5 LUFS, самые громкие']] },
+  { who: 'madk1d', what: 'Толпы', rows: [['Темп', '162 BPM'], ['808', 'короткий и рваный, бьёт как бочка, синкопами'], ['Громкость', '−5.7 LUFS, 1:30']] },
+  { who: 'tewiq', what: 'попал', rows: [['Темп', '122 BPM'], ['Тональность', 'ля минор'], ['808', 'бьёт на каждую долю, нота меняется раз в полтакта'], ['Ударные', 'бочки нет, её делает 808; хлопки редкие; есть «стопы»'], ['Мелодия', 'яркие клавиши и колокольчик'], ['Громкость', '−4…−9 LUFS (в разных версиях), 1:46']] },
+  { who: 'greyrock, tewiq, madk1d', what: 'распять', rows: [['Темп', '116 BPM'], ['Тональность', 'соль-диез минор'], ['808', 'главный звук, на 10–16 дБ громче всего; длинные ноты съезжают глайдом'], ['Ударные', 'тихие, почти фон'], ['Мелодия', 'почти нет'], ['Громкость', '−5…−9 LUFS, 2:00']] },
+  { who: 'shvdowkilla, soulrin', what: 'mode: stussy', rows: [['Темп', '92 BPM (или 184 вдвое)'], ['Тональность', 'фа минор'], ['808', 'короткие и неровные, глайды — пятая часть времени'], ['Ударные', 'редкие, хэты кучками по 3'], ['Мелодия', 'тёмная и мягкая'], ['Громкость', '−9…−12 LUFS, тише остальных, 2:16']] },
+  { who: 'Песня про рыжую', what: '', rows: [['Темп', '105 BPM'], ['Тональность', 'до-диез минор'], ['Бочка', 'на каждую долю'], ['808', 'тянется между ударами и скользит, бочка его подрезает — как у dabbackwood']] },
   { who: 'Кащенко, whyfall, Крайп, ФОРТИ', what: '', rows: [['Темп', '106 BPM'], ['Тональность', 'до-диез минор'], ['808', 'с ударом на каждую долю'], ['Ударные', 'хлопки и хэты по восьмым'], ['Мелодия', 'почти нет'], ['Громкость', '−10.4 LUFS, 1:37']] },
 ];
 
 const LEARN_SUMMARY = [
-  'Темп 106–122 BPM, у плага около 92.',
+  'Четыре стиля: джерк (110–128 BPM), плаг (~92), качающий бит dabbackwood (126–148) и тяжёлый 808 madk1d (150–162).',
   'Всегда минор.',
-  '808 — главный инструмент. Он же бочка и бас. Громче всего в миксе и с перегрузом.',
+  '808 — главный инструмент, громче всего в миксе и с перегрузом. В джерке он же бочка, в качающем бите — бас между ударами бочки.',
   'Ударных мало, никакой трэп-дроби хэтов. Пустота — часть стиля, в неё ложится читка.',
-  'Мелодия — простой луп из 4–6 нот или её нет вообще.',
-  'Треки короткие: до двух минут, без долгих вступлений.',
+  'Мелодия — простой луп из 4–6 нот, тянущийся синт или её нет вообще. Она тихая.',
+  'Треки короткие: 1:25–2:00, начинаются сразу, без долгих вступлений. Сведены очень громко: −5…−9 LUFS.',
 ];
+
+function bounceStart() {
+  const p = emptyProject('Мой качающий бит');
+  p.learn = 'bounce';
+  p.bpm = 120; p.key = 0; p.scale = 'major';
+  learnChannel(p, 'drum', 'Kick Bounce', 'kick', { name: 'Kick', vol: 1.2 });
+  learnChannel(p, 'drum', 'Clap Hard', 'clap', { name: 'Clap', vol: 1.2 });
+  learnChannel(p, 'drum', 'Hi-Hat Tight', 'hat', { name: 'Hat', vol: 1, pan: 0.1 });
+  learnChannel(p, 'bass808', '808 Bounce', '808', { name: '808', vol: 0.3 });
+  const lead = learnChannel(p, 'synth', 'Rage Lead', 'lead', { name: 'Lead', vol: 0.8 });
+  p.mixer[lead.mixer].vol = 1;
+  const beat = p.patterns[0];
+  beat.name = 'Бит'; beat.role = 'beat'; beat.len = 32;
+  return p;
+}
+
+function heavyStart() {
+  const p = emptyProject('Мой тяжёлый 808');
+  p.learn = 'heavy';
+  p.bpm = 120; p.key = 0; p.scale = 'major';
+  learnChannel(p, 'bass808', '808 Heavy', '808', { name: '808', vol: 0.62 });
+  learnChannel(p, 'drum', 'Clap Hard', 'clap', { name: 'Clap', vol: 0.85 });
+  learnChannel(p, 'drum', 'Hi-Hat Tight', 'hat', { name: 'Hat', vol: 0.55, pan: -0.1 });
+  learnChannel(p, 'drum', 'Kick Bounce', 'kick', { name: 'Kick', vol: 0.6 });
+  const pad = learnChannel(p, 'synth', 'Dark Pad', 'pad', { name: 'Pad', vol: 0.22 });
+  p.mixer[pad.mixer].vol = 0.35;
+  const beat = p.patterns[0];
+  beat.name = 'Бит'; beat.role = 'beat'; beat.len = 32;
+  const b8 = makePattern(p, '808'); b8.role = 'b808'; b8.len = 64; p.patterns.push(b8);
+  p.curPat = b8.id;
+  return p;
+}
+
+const ON_BEAT = t => Math.abs(t % 4) < 0.01;
 
 const COURSES = {
   intro: {
@@ -227,12 +266,12 @@ const COURSES = {
             }
           }
         } },
-      { title: 'Громко и с перегрузом', text: 'В микшере на дорожку <b>808</b> добавь <b>Дисторшн</b>: без него 808 не слышно в телефоне. На <b>Master</b> поставь <b>Эквалайзер</b> («Верх» +3 дБ — больше воздуха) и после него <b>Лимитер</b>. «Вход» лимитера подними на 1–2 дБ: громче станет, а перегруза не будет.',
-        why: 'Треки сведены громко, −9…−10 LUFS. 808 с перегрузом.',
+      { title: 'Громко и с перегрузом', text: 'В микшере на дорожку <b>808</b> добавь <b>Дисторшн</b>: без него 808 не слышно в телефоне. На <b>Master</b> поставь <b>Эквалайзер</b> («Верх» +5…6 дБ — больше воздуха) и после него <b>Лимитер</b>. «Вход» лимитера подними на 1–2 дБ: громче станет, а перегруза не будет.',
+        why: 'Треки сведены громко, −4…−9 LUFS. 808 с перегрузом. Верх у них ярче, чем кажется: хэты и колокольчик хорошо слышно.',
         prepare: () => { const c = LX.ch(P, '808'); if (c) UI.selIns = c.mixer; UI.fxOpen = true; UI.showTab('bot', 'mixer'); UI.renderMixer(); },
         target: () => [...LX.strip('808')(), ...LX.sel('.strip[data-ins="0"]')()],
         check: p => { const c = LX.ch(p, '808'); if (!c || !LX.hasFx(p, c.mixer, ['dist'])) return 'Добавь Дисторшн на дорожку 808'; return LX.hasFx(p, 0, ['limiter']) || 'Теперь Лимитер на Master'; },
-        demo: p => { const c = LX.ch(p, '808'); LX.fx(p, c.mixer, 'dist', { mode: 'soft', drive: 0.35, tone: 7000, out: -5 }); LX.fx(p, 0, 'eq', { lowcut: 25, highG: 3, highF: 9000 }); LX.fx(p, 0, 'limiter', { gain: 1.5, ceil: -0.5 }); } },
+        demo: p => { const c = LX.ch(p, '808'); LX.fx(p, c.mixer, 'dist', { mode: 'soft', drive: 0.35, tone: 7000, out: -5 }); LX.fx(p, 0, 'eq', { lowcut: 32, lowG: -1.5, lowF: 60, highG: 6, highF: 5000 }); LX.fx(p, 0, 'limiter', { gain: 2, ceil: -0.8 }); } },
       { title: 'Готово', text: 'Включи «Трек» и послушай целиком. Если нравится — <b>Экспорт</b> → WAV. Дальше пробуй своё: другая тональность, другой рисунок 808, свой колокольчик.',
         target: LX.sel('[data-learn="mode"],[data-learn="export"]') },
     ],
@@ -320,12 +359,198 @@ const COURSES = {
         check: p => { const k = LX.ch(p, 'keys'), b = LX.ch(p, '808'); if (!k || !LX.hasFx(p, k.mixer, ['reverb', 'lofi'])) return 'Добавь на Keys Lo-Fi или Реверб'; if (!b || !LX.hasFx(p, b.mixer, ['dist'])) return 'Добавь Дисторшн на 808'; return LX.hasFx(p, 0, ['limiter']) || 'Теперь Лимитер на Master'; },
         demo: p => {
           const k = LX.ch(p, 'keys'), b = LX.ch(p, '808');
-          LX.fx(p, k.mixer, 'lofi', { bits: 12, tone: 7500, wow: 0.3, crackle: 0.45, mix: 1 });
+          LX.fx(p, k.mixer, 'lofi', { bits: 12, tone: 12000, wow: 0.3, crackle: 0.45, mix: 1 });
           LX.fx(p, k.mixer, 'reverb', { size: 3.2, mix: 0.35 });
+          LX.fx(p, k.mixer, 'eq', { lowcut: 120, highG: 6, highF: 3000 });
           LX.fx(p, b.mixer, 'dist', { mode: 'soft', drive: 0.3, tone: 5000, out: -4 });
-          LX.fx(p, 0, 'limiter', { gain: 0.5, ceil: -0.8 });
+          LX.fx(p, 0, 'eq', { lowcut: 30, highG: 6, highF: 4500 });
+          LX.fx(p, 0, 'limiter', { gain: 1.5, ceil: -0.8 });
         } },
       { title: 'Готово', text: 'Включи «Трек» и послушай. Дальше меняй аккорды (попробуй Min9 в штампе), двигай удары 808, ищи свой глайд.',
+        target: LX.sel('[data-learn="mode"],[data-learn="export"]') },
+    ],
+  },
+  bounce: {
+    title: 'Качающий бит',
+    sub: 'как у dabbackwood: бочка на каждую долю, 808 между ударами',
+    start: bounceStart,
+    steps: [
+      { title: 'Темп', text: 'Поставь темп около <b>140</b>.',
+        why: 'У dabbackwood 126–148 BPM в 9 треках из 12: «гуль» 144, «назад в кресты» 140, «заново» 136.',
+        target: LX.sel('.lcd.bpm'), check: p => p.bpm >= 124 && p.bpm <= 150 || 'Нужно от 124 до 150',
+        demo: p => { p.bpm = 140; } },
+      { title: 'Тональность', text: 'Над Piano Roll выбери <b>G</b> и <b>Минор</b>.',
+        why: 'Все 12 треков в миноре. Чаще всего соль минор и ми минор.',
+        prepare: () => UI.openRoll(chId('808')),
+        target: LX.sel('[data-learn="key"],[data-learn="scale"]'), check: p => LX.minorish(p.scale) || 'Выбери минорный лад',
+        demo: p => { p.key = 7; p.scale = 'minor'; } },
+      { title: 'Бочка на каждую долю', text: 'В Channel Rack в строке <b>Kick</b> поставь удары на 1, 5, 9 и 13 шаг обоих тактов. Ровно, как метроном.',
+        why: 'В 8 треках из 12 бочка бьёт на каждую долю. На этом держится весь бит.',
+        prepare: () => { UI.showTab('top', 'rack'); selRole('beat'); },
+        target: LX.steps('kick', [0, 4, 8, 12, 16, 20, 24, 28]),
+        check: p => { const t = LX.notes(LX.pat(p, 'beat'), LX.ch(p, 'kick')).map(n => n.t); return [0, 4, 8, 12].every(x => t.some(y => Math.abs(y - x) < 0.01)) || 'Нужна бочка на шагах 1, 5, 9 и 13'; },
+        demo: p => { LX.set(LX.pat(p, 'beat'), LX.ch(p, 'kick'), [0, 4, 8, 12, 16, 20, 24, 28].map(t => N(t, 60, 1, t % 16 ? 0.88 : 1))); } },
+      { title: 'Клэп на бочку', text: 'В строке <b>Clap</b> поставь хлопки на 5 и 13 шаг — прямо поверх бочки. Два звука в одну точку дают один толстый удар.',
+        why: 'В «гуле» и «назад в кресты» клэп звучит одновременно с бочкой.',
+        prepare: () => { UI.showTab('top', 'rack'); selRole('beat'); },
+        target: LX.steps('clap', [4, 12, 20, 28]),
+        check: p => { const t = LX.notes(LX.pat(p, 'beat'), LX.ch(p, 'clap')).map(n => n.t); if (t.length < 2) return 'Поставь хотя бы два хлопка'; return t.filter(ON_BEAT).length >= t.length * 0.75 || 'Хлопки должны совпадать с бочкой'; },
+        demo: p => { LX.set(LX.pat(p, 'beat'), LX.ch(p, 'clap'), hits([4, 12, 20, 28], 0.9)); } },
+      { title: 'Хэты на «и»', text: 'Хэт — между ударами бочки: шаги 3, 7, 11, 15. Получается «туц-тс-туц-тс». Никакой дроби.',
+        why: 'Хэты идут восьмыми, триолей меньше 3%. Роллов, как в трэпе, нет.',
+        prepare: () => { UI.showTab('top', 'rack'); selRole('beat'); },
+        target: LX.steps('hat', [2, 6, 10, 14]),
+        check: p => { const t = LX.notes(LX.pat(p, 'beat'), LX.ch(p, 'hat')).map(n => n.t); if (t.length < 3) return 'Поставь хотя бы три хэта'; return t.filter(x => !ON_BEAT(x)).length >= t.length * 0.6 || 'Хэты должны стоять между бочками'; },
+        demo: p => { LX.set(LX.pat(p, 'beat'), LX.ch(p, 'hat'), [2, 6, 10, 14, 18, 22, 26, 30].map(t => N(t, 60, 0.5, t % 8 === 6 ? 0.85 : 0.7)).concat([N(31, 60, 0.5, 0.45)])); } },
+      { title: '808 между ударами', text: 'Открой Piano Roll на канале <b>808</b>. Ставь ноты в паузы между бочками: шаги 3, 7, 11, 15, длиной 2 шага. Бочка — «туц», 808 — «бум» сразу после неё.',
+        why: 'Главное у dabbackwood: 808 почти никогда не бьёт вместе с бочкой, он заполняет место между её ударами.',
+        prepare: () => { selRole('beat'); UI.openRoll(chId('808')); },
+        target: LX.sel('[data-learn="rollcv"]'),
+        check: p => { const ns = LX.notes(LX.pat(p, 'beat'), LX.ch(p, '808')); if (ns.length < 4) return 'Нужно хотя бы 4 ноты 808'; return ns.filter(n => !ON_BEAT(n.t)).length >= ns.length * 0.7 || 'Сдвинь 808 с долей в паузы между бочками'; },
+        demo: p => { const r = LX.r808(p); LX.set(LX.pat(p, 'beat'), LX.ch(p, '808'), [2, 6, 10, 14, 18, 22, 26, 30].map(t => N(t, r, 2, 0.9))); } },
+      { title: 'Рифф 808', text: 'Теперь меняй высоту нот 808: основная нота, потом квинта (на 7 полутонов выше), потом малая терция или септима. Например G, G, D, D, G, G, A#, A#.',
+        why: 'В «гуле» 808 ходит между G, D и A#, в «заново» — между C, D# и F, в «заебало» — между E, C и B.',
+        prepare: () => { selRole('beat'); UI.openRoll(chId('808')); },
+        target: LX.sel('[data-learn="rollcv"]'),
+        check: p => { const ns = LX.notes(LX.pat(p, 'beat'), LX.ch(p, '808')); return new Set(ns.map(n => n.n % 12)).size >= 3 || 'Используй хотя бы 3 разные ноты'; },
+        demo: p => { const r = LX.r808(p); LX.set(LX.pat(p, 'beat'), LX.ch(p, '808'), [[2, 0], [6, 0], [10, 7], [14, 7], [18, 0], [22, 0], [26, 3], [29, 10]].map(([t, o], i) => N(t, r + o, i === 7 ? 3 : 2, i % 2 ? 0.85 : 0.95))); } },
+      { title: 'Перегруз и подрезка', text: 'В <b>Микшере</b> на дорожку <b>808</b> добавь <b>Дисторшн</b> (тип «Жёсткий») и <b>Сайдчейн</b> на 1/4. Сайдчейн приглушает 808 на каждой доле — ровно там, где бочка, — и бит начинает качать.',
+        why: 'В каждом треке 808 перегружен и проваливается на каждом ударе бочки.',
+        prepare: () => { const c = LX.ch(P, '808'); if (c) UI.selIns = c.mixer; UI.fxOpen = true; UI.showTab('bot', 'mixer'); UI.renderMixer(); },
+        target: () => [...LX.strip('808')(), ...LX.sel('[data-learn="addfx"]')()],
+        check: p => { const c = LX.ch(p, '808'); if (!c || !LX.hasFx(p, c.mixer, ['dist'])) return 'Добавь Дисторшн на дорожку 808'; return LX.hasFx(p, c.mixer, ['pump']) || 'Теперь Сайдчейн на 808'; },
+        demo: p => { const c = LX.ch(p, '808'); LX.fx(p, c.mixer, 'dist', { mode: 'hard', drive: 0.45, tone: 6000, out: -7 }); LX.fx(p, c.mixer, 'pump', { depth: 0.8, rel: 0.55, rate: '4' }); } },
+      { title: 'Мелодия', text: 'Создай паттерн (<b>+</b> наверху) и открой Piano Roll на канале <b>Lead</b>. Нужны <b>длинные</b> ноты высоко, по одной-две на такт, в ладу. Это фон, а не главный голос.',
+        why: 'Мелодия на 10–14 дБ тише 808: тянущийся синт в «не попался», органные аккорды в «марафетах».',
+        prepare: () => { const m = LX.pat(P, 'mel'); if (m) UI.selectPattern(m.id); UI.openRoll(chId('lead')); },
+        target: LX.sel('[data-learn="patsel"],[data-learn="rollcv"]'),
+        check: p => { const m = p.patterns.find(x => x.role !== 'beat' && LX.notes(x, LX.ch(p, 'lead')).length); const ns = LX.notes(m, LX.ch(p, 'lead')); if (ns.length < 3) return 'Нужно хотя бы 3 ноты Lead в отдельном паттерне'; if (ns.filter(n => n.d >= 4).length < ns.length / 2) return 'Сделай ноты длинными — от 4 шагов'; return ns.filter(n => LX.inScale(p, n.n)).length >= ns.length * 0.75 || 'Почти все ноты должны быть в ладу'; },
+        demo: p => {
+          const m = LX.mkPat(p, 'mel', 'Мелодия', 64), r = LX.rMel(p);
+          if (!m.role) m.role = 'mel';
+          p.curPat = m.id;
+          LX.set(m, LX.ch(p, 'lead'), [[0, 7, 6], [6, 10, 2], [8, 12, 8], [16, 10, 8], [24, 7, 8], [32, 7, 6], [38, 10, 2], [40, 15, 8], [48, 14, 12], [60, 10, 4]].map(([t, o, d]) => N(t, r + o, d, 0.75)));
+        } },
+      { title: 'Брейк', text: 'Клонируй «Бит» через меню паттерна (☰). В копии сотри Kick, Clap и Hat, а ноты 808 растяни на целый такт. Это кусок, где ударные пропадают и остаётся гудящий 808.',
+        why: 'В «кошмарах» ударные пропадают на 5 тактов, в «марафетах» 808 тянется без бочки.',
+        prepare: () => { UI.showTab('top', 'rack'); },
+        target: LX.sel('[data-learn="patsel"]'),
+        check: p => !!breakPat(p) || 'Нужен паттерн, где есть 808, но нет бочки',
+        demo: p => {
+          const b = LX.pat(p, 'beat'), c8 = LX.ch(p, '808'), r = LX.r808(p);
+          const x = LX.mkPat(p, 'brk', 'Брейк', 32);
+          x.notes = {};
+          x.notes[c8.id] = [N(0, r, 14, 0.9), N(14, r + 12, 3, 0.75), N(16, r + 3, 12, 0.85), N(28, r - 2, 4, 0.8)];
+          if (b) x.len = b.len;
+        } },
+      { title: 'Собери трек', text: 'В <b>Playlist</b>: бит и мелодия с первого такта, без вступления. 16 тактов, потом 4 такта брейка, потом ещё 16. Всего тактов 36–40.',
+        why: 'Треки dabbackwood по 1:25–1:40 и стартуют сразу.',
+        prepare: () => { UI.showTab('bot', 'playlist'); },
+        target: LX.sel('[data-learn="picker"],[data-learn="plcv"]'),
+        check: p => { const used = new Set(p.playlist.clips.map(c => c.p)); if (used.size < 2) return 'Поставь в Playlist бит и мелодию'; return songLength(p) >= 24 * 16 || 'Сделай трек хотя бы на 24 такта'; },
+        demo: p => {
+          const b = LX.pat(p, 'beat'), m = LX.pat(p, 'mel') || p.patterns.find(x => x.role !== 'beat' && LX.notes(x, LX.ch(p, 'lead')).length), x = breakPat(p);
+          const tr = p.playlist.tracks;
+          tr[0].name = 'Мелодия'; tr[1].name = 'Бит'; tr[2].name = 'Брейк';
+          const k = (pid, t, st, l) => ({ id: uid('k'), p: pid, tr: t, s: st * 16, l: l * 16 });
+          p.playlist.clips = [k(b.id, 1, 0, 16), k(b.id, 1, 20, 16)];
+          if (m) p.playlist.clips.push(k(m.id, 0, 0, 38));
+          if (x) p.playlist.clips.push(k(x.id, 2, 16, 4));
+        } },
+      { title: 'Очень громко', text: 'На <b>Master</b> поставь <b>Дисторшн</b> («Жёсткий», драйв 10%, «Выход» −2 дБ), а после него <b>Лимитер</b>. Дисторшн срезает самые острые пики, и лимитеру есть куда поднять громкость. Так делают все громкие треки.',
+        why: 'dabbackwood сводит на −5…−6.5 LUFS. Это громче, чем почти вся музыка на стримингах.',
+        prepare: () => { UI.selIns = 0; UI.fxOpen = true; UI.showTab('bot', 'mixer'); UI.renderMixer(); },
+        target: LX.sel('.strip[data-ins="0"],[data-learn="addfx"]'),
+        check: p => { if (!LX.hasFx(p, 0, ['dist'])) return 'Добавь Дисторшн на Master'; return LX.hasFx(p, 0, ['limiter']) || 'Теперь Лимитер после него'; },
+        demo: p => { for (const [type, over] of MASTER_FX.bounce) LX.fx(p, 0, type, deep(over)); } },
+      { title: 'Готово', text: 'Включи «Трек» и послушай. Дальше меняй рифф 808, тональность и мелодию. Кнопка «Свой бит → Качающий» в списке уроков соберёт новый вариант по этим же правилам.',
+        target: LX.sel('[data-learn="mode"],[data-learn="export"]') },
+    ],
+  },
+
+  heavy: {
+    title: 'Тяжёлый 808',
+    sub: 'как у madk1d: 152 BPM, 808 тянется по такту и съезжает',
+    start: heavyStart,
+    steps: [
+      { title: 'Темп', text: 'Поставь темп около <b>152</b>.',
+        why: '«8 миля» и «Династия» — 152 BPM, «Толпы» — 162.',
+        target: LX.sel('.lcd.bpm'), check: p => p.bpm >= 145 && p.bpm <= 165 || 'Нужно от 145 до 165',
+        demo: p => { p.bpm = 152; } },
+      { title: 'Тональность', text: 'Над Piano Roll выбери <b>D#</b> и <b>Минор</b>.',
+        why: '«8 миля» — ре-диез минор, «Династия» — ре минор.',
+        prepare: () => { selRole('b808'); UI.openRoll(chId('808')); },
+        target: LX.sel('[data-learn="key"],[data-learn="scale"]'), check: p => LX.minorish(p.scale) || 'Выбери минорный лад',
+        demo: p => { p.key = 3; p.scale = 'minor'; } },
+      { title: 'Длинный 808', text: 'Паттерн «808», 4 такта. Поставь 4 ноты 808, каждая длиной в такт (16 шагов). Основная нота, потом ниже, потом снова основная. 808 должен гудеть почти без пауз.',
+        why: 'В «8 миле» нота 808 держится в среднем 17 шестнадцатых — дольше такта. 808 громче ударных на 16 дБ.',
+        prepare: () => { selRole('b808'); UI.openRoll(chId('808')); },
+        target: LX.sel('[data-learn="rollcv"]'),
+        check: p => { const ns = LX.notes(LX.pat(p, 'b808'), LX.ch(p, '808')); if (ns.length < 3) return 'Нужно хотя бы 3 ноты 808'; return ns.filter(n => n.d >= 10).length >= 2 || 'Сделай хотя бы две ноты длиной от 10 шагов'; },
+        demo: p => { const r = LX.rLow(p); LX.set(LX.pat(p, 'b808'), LX.ch(p, '808'), [[0, 0, 16], [16, -4, 16], [32, 0, 16], [48, -2, 16]].map(([t, o, d]) => N(t, r + o, d, 0.95))); } },
+      { title: 'Скольжение', text: 'Поставь короткую ноту так, чтобы она <b>заходила</b> на конец длинной. 808 съедет на неё плавно, без нового удара. Попробуй на 13-м шаге каждого такта, на октаву выше.',
+        why: 'В «Династии» и «распять» 808 почти всё время съезжает с ноты на ноту.',
+        prepare: () => { selRole('b808'); UI.openRoll(chId('808')); },
+        target: LX.sel('[data-learn="rollcv"]'),
+        check: p => LX.glide(LX.notes(LX.pat(p, 'b808'), LX.ch(p, '808'))) || 'Нужно, чтобы одна нота 808 заходила на другую',
+        demo: p => {
+          const pat = LX.pat(p, 'b808'), ch = LX.ch(p, '808'), r = LX.rLow(p);
+          const ns = LX.notes(pat, ch).filter(n => n.d >= 8);
+          ns.push(N(12, r + 12, 3, 0.85), N(44, r + 7, 3, 0.85), N(60, r + 12, 4, 0.8));
+          LX.set(pat, ch, ns.sort((a, b) => a.t - b.t));
+        } },
+      { title: 'Хлопок на третью долю', text: 'Паттерн «Бит». <b>Clap</b> — на 9 и 25 шаг. При 152 BPM это половинный ритм: бит кажется медленным и тяжёлым, хотя темп высокий.',
+        why: 'Ударных в этих треках мало, они на 7–16 дБ тише 808.',
+        prepare: () => { UI.showTab('top', 'rack'); selRole('beat'); },
+        target: LX.steps('clap', [8, 24]),
+        check: p => { const ns = LX.notes(LX.pat(p, 'beat'), LX.ch(p, 'clap')); if (ns.length < 2) return 'Поставь хотя бы два хлопка'; return ns.length <= 6 || 'Хлопков слишком много'; },
+        demo: p => { LX.set(LX.pat(p, 'beat'), LX.ch(p, 'clap'), hits([8, 24], 0.95)); } },
+      { title: 'Хэты и редкая бочка', text: '<b>Hat</b> — восьмыми, но с дырками: пропусти пару ударов перед хлопком. <b>Kick</b> — всего 1–2 раза за два такта, например на 1 и 23 шаге.',
+        why: 'Бочки почти нет: низ держит 808.',
+        prepare: () => { UI.showTab('top', 'rack'); selRole('beat'); },
+        target: () => [...LX.steps('hat', [0, 2, 4, 10, 12, 14])(), ...LX.steps('kick', [0, 22])()],
+        check: p => { const h = LX.notes(LX.pat(p, 'beat'), LX.ch(p, 'hat')); if (h.length < 4) return 'Поставь хотя бы 4 хэта'; if (h.length > 16) return 'Хэтов слишком много — оставь дырки'; return LX.notes(LX.pat(p, 'beat'), LX.ch(p, 'kick')).length <= 4 || 'Бочек слишком много — оставь 1–2'; },
+        demo: p => { const b = LX.pat(p, 'beat'); LX.set(b, LX.ch(p, 'hat'), [0, 2, 4, 10, 12, 14, 16, 18, 20, 26, 28, 30].map(t => N(t, 60, 0.5, t % 4 ? 0.6 : 0.8))); LX.set(b, LX.ch(p, 'kick'), hits([0, 22], 0.9)); } },
+      { title: 'Грязный фон', text: 'Создай паттерн (<b>+</b>) и на канале <b>Pad</b> поставь аккорды на весь такт (штамп <b>Минор</b>). Четыре такта, аккорды по нотам 808.',
+        why: 'В «8 миле» фон — плотный перегруженный пэд, без яркой мелодии.',
+        prepare: () => { const x = LX.pat(P, 'pad'); if (x) UI.selectPattern(x.id); UI.openRoll(chId('pad')); },
+        target: LX.sel('[data-learn="patsel"],[data-learn="chord"],[data-learn="rollcv"]'),
+        check: p => { const x = p.patterns.find(q => LX.notes(q, LX.ch(p, 'pad')).length); return LX.chords(LX.notes(x, LX.ch(p, 'pad'))).length >= 2 || 'Поставь хотя бы 2 аккорда по 3 ноты на канале Pad'; },
+        demo: p => {
+          const x = LX.mkPat(p, 'pad', 'Фон', 64), r = LX.rKeys(p) + 12;
+          x.role = 'pad';
+          const prog = [[0, 3, 7], [-4, 0, 3], [0, 3, 7], [-2, 2, 5]];
+          const ns = [];
+          prog.forEach((c, b) => c.forEach(o => ns.push(N(b * 16, r + o, 16, 0.7))));
+          LX.set(x, LX.ch(p, 'pad'), ns);
+          p.curPat = x.id;
+        } },
+      { title: 'Перегрузи всё', text: 'На <b>808</b> — <b>Дисторшн</b> («Жёсткий»). На <b>Pad</b> — <b>Дисторшн</b> («Тёплый») и <b>Реверб</b>. На <b>Master</b> — <b>Дисторшн</b> («Жёсткий», драйв 15–20%) и <b>Лимитер</b>.',
+        why: 'Это самые громкие треки из присланных: −4.8…−5.7 LUFS.',
+        prepare: () => { const c = LX.ch(P, '808'); if (c) UI.selIns = c.mixer; UI.fxOpen = true; UI.showTab('bot', 'mixer'); UI.renderMixer(); },
+        target: () => [...LX.strip('808')(), ...LX.strip('pad')(), ...LX.sel('.strip[data-ins="0"]')()],
+        check: p => { const c = LX.ch(p, '808'); if (!c || !LX.hasFx(p, c.mixer, ['dist'])) return 'Добавь Дисторшн на 808'; if (!LX.hasFx(p, 0, ['dist'])) return 'Добавь Дисторшн на Master'; return LX.hasFx(p, 0, ['limiter']) || 'Добавь Лимитер на Master'; },
+        demo: p => {
+          const c = LX.ch(p, '808'), d = LX.ch(p, 'pad');
+          LX.fx(p, c.mixer, 'dist', { mode: 'hard', drive: 0.3, tone: 5000, out: -6 });
+          LX.fx(p, d.mixer, 'dist', { mode: 'soft', drive: 0.55, tone: 4500, out: -6 });
+          LX.fx(p, d.mixer, 'reverb', { size: 3, mix: 0.3 });
+          for (const [type, over] of MASTER_FX.heavy) LX.fx(p, 0, type, deep(over));
+        } },
+      { title: 'Собери трек', text: 'В <b>Playlist</b>: 4 такта фон и 808 без ударных, потом всё вместе 16 тактов, 4 такта снова без ударных и ещё 16. Всего 40 тактов — около минуты при 152 BPM.',
+        why: '«8 миля» — 1:55, «Толпы» — 1:30.',
+        prepare: () => { UI.showTab('bot', 'playlist'); },
+        target: LX.sel('[data-learn="picker"],[data-learn="plcv"]'),
+        check: p => { const used = new Set(p.playlist.clips.map(c => c.p)); if (used.size < 3) return 'Поставь фон, 808 и бит'; return songLength(p) >= 24 * 16 || 'Сделай трек хотя бы на 24 такта'; },
+        demo: p => {
+          const b = LX.pat(p, 'beat'), e = LX.pat(p, 'b808'), x = p.patterns.find(q => LX.notes(q, LX.ch(p, 'pad')).length);
+          const tr = p.playlist.tracks;
+          tr[0].name = 'Фон'; tr[1].name = '808'; tr[2].name = 'Бит';
+          const k = (pid, t, st, l) => ({ id: uid('k'), p: pid, tr: t, s: st * 16, l: l * 16 });
+          p.playlist.clips = [k(e.id, 1, 0, 40), k(b.id, 2, 4, 16), k(b.id, 2, 24, 16)];
+          if (x) p.playlist.clips.push(k(x.id, 0, 0, 40));
+        } },
+      { title: 'Готово', text: 'Включи «Трек» и послушай. Пробуй другие ноты 808 и другие места для скольжения: в этом стиле почти вся музыка — в том, как двигается 808.',
         target: LX.sel('[data-learn="mode"],[data-learn="export"]') },
     ],
   },
@@ -348,11 +573,16 @@ function stopPat(p) {
   }) || null;
 }
 
+function breakPat(p) {
+  const kick = LX.ch(p, 'kick'), b8 = LX.ch(p, '808');
+  return p.patterns.find(x => x.role !== 'beat' && LX.notes(x, b8).length >= 1 && !LX.notes(x, kick).length && LX.notes(x, b8).some(n => n.d >= 8)) || null;
+}
+
 function learnTemplate(key) {
   const c = COURSES[key];
   const p = c.start();
   for (const s of c.steps) if (s.demo) s.demo(p);
-  p.name = key === 'jerk' ? 'Джерк · пример' : 'Плаг · пример';
+  p.name = { jerk: 'Джерк', plugg: 'Плаг', bounce: 'Качающий бит', heavy: 'Тяжёлый 808' }[key] + ' · пример';
   delete p.learn;
   const first = LX.pat(p, 'beat');
   if (first) p.curPat = first.id;
@@ -360,7 +590,9 @@ function learnTemplate(key) {
 }
 TEMPLATES.jerk = () => learnTemplate('jerk');
 TEMPLATES.plugg = () => learnTemplate('plugg');
-TEMPLATE_LIST.splice(1, 0, ['jerk', 'Джерк', '120 BPM, 808 на каждую долю, глайды'], ['plugg', 'Плаг', '92 BPM, неровный 808, триоли']);
+TEMPLATES.bounce = () => learnTemplate('bounce');
+TEMPLATES.heavy = () => learnTemplate('heavy');
+TEMPLATE_LIST.splice(1, 0, ['jerk', 'Джерк', '120 BPM, 808 на каждую долю, глайды'], ['plugg', 'Плаг', '92 BPM, неровный 808, триоли'], ['bounce', 'Качающий бит', '140 BPM, бочка на долю, 808 между ударами'], ['heavy', 'Тяжёлый 808', '152 BPM, 808 тянется и съезжает']);
 
 Object.assign(UI, {
   learnOpen: false,
@@ -394,9 +626,16 @@ Object.assign(UI, {
     if (this.lc) return this.renderStep(A);
     const head = h('div', { class: 'lhead' }, h('b', { text: 'Обучение' }), h('button', { class: 'btn icon small ghost', 'aria-label': 'Закрыть', onclick: () => this.toggleLearn(false) }, ico('x')));
     const body = h('div', { class: 'lbody' });
-    body.append(h('p', { class: 'lintro', text: 'Уроки по джерку и плагу — музыке как у tewiq, madk1d, greyrock и soulrin. Делаешь бит сам, по шагам, прямо здесь. Нужное место подсвечивается, а если не получается, жми «Сделай за меня».' }));
+    body.append(h('p', { class: 'lintro', text: 'Уроки по музыке как у tewiq, madk1d, dabbackwood, greyrock и soulrin. Делаешь бит сам, по шагам, прямо здесь. Нужное место подсвечивается, а если не получается, жми «Сделай за меня».' }));
+    const gen = h('div', { class: 'lcard lgen' });
+    gen.append(h('div', { class: 'lct' }, h('b', { text: 'Свой бит' }), h('small', { text: 'каждый раз новый' })));
+    gen.append(h('p', { text: 'Bt соберёт бит по правилам стиля: тональность, аккорды, рисунок 808 и мелодия каждый раз другие. Бери за основу и меняй под себя.' }));
+    const gb = h('div', { class: 'lbtns' });
+    for (const [k, n] of GEN_LIST) gb.append(h('button', { class: 'btn small', text: n, 'data-gen': k, onclick: () => this.genLoad(k) }));
+    gen.append(gb);
+    body.append(gen);
     const pr = this.learnProg();
-    for (const key of ['intro', 'jerk', 'plugg']) {
+    for (const key of ['intro', 'jerk', 'plugg', 'bounce', 'heavy']) {
       const c = COURSES[key];
       const st = pr[key] || {};
       const n = c.steps.length;

@@ -148,6 +148,8 @@ const SYNTH_PRESETS = {
   'Flute': { o1w: 'sine', o2lvl: 0, noise: 0.08, cutoff: 3500, res: 0.5, a: 0.06, d: 0.2, s: 0.9, r: 0.15, lfoT: 'pitch', lfoR: 5, lfoD: 0.12, gain: 0.8 },
   'Glass Bell': { o1w: 'sine', o2w: 'sine', o2oct: 2, o2lvl: 0, fm: 1.4, fmDec: 0.22, uni: 2, uniDet: 7, uniSpr: 0.7, cutoff: 11000, a: 0.001, d: 1.1, s: 0, r: 0.9, velS: 0.7, gain: 2 },
   'Plugg Keys': { o1w: 'triangle', o2w: 'sine', o2oct: 1, o2lvl: 0.3, uni: 3, uniDet: 12, uniSpr: 0.8, cutoff: 2600, res: 0.6, fEnv: 0.2, fd: 0.6, a: 0.008, d: 1.8, s: 0.35, r: 1.1, lfoT: 'pitch', lfoR: 0.7, lfoD: 0.05, velS: 0.6, gain: 0.9 },
+  'Rage Lead': { o1w: 'sawtooth', o2w: 'sawtooth', o2oct: 1, o2lvl: 0.45, o2fine: 4, uni: 6, uniDet: 26, uniSpr: 0.95, cutoff: 6500, res: 0.8, fEnv: 0.1, fd: 0.5, a: 0.01, d: 0.6, s: 0.85, r: 0.35, lfoT: 'pitch', lfoR: 5.2, lfoD: 0.07, drive: 0.2, gain: 0.55 },
+  'Dark Organ': { o1w: 'square', o2w: 'sawtooth', o2oct: 1, o2lvl: 0.35, sub: 0.3, uni: 2, uniDet: 9, uniSpr: 0.6, cutoff: 2400, res: 0.6, a: 0.02, d: 0.4, s: 0.9, r: 0.25, lfoT: 'amp', lfoR: 5.5, lfoD: 0.12, drive: 0.15, gain: 0.5 },
   'Dark Pad': { o1w: 'sawtooth', o2w: 'triangle', o2oct: -1, o2lvl: 0.5, uni: 4, uniDet: 14, uniSpr: 0.9, cutoff: 650, res: 1.2, fEnv: 0.15, fa: 1, fd: 2, fs: 0.4, fr: 1.5, a: 0.6, d: 1.5, s: 0.85, r: 1.6, lfoT: 'filter', lfoR: 0.18, lfoD: 0.3, gain: 0.85 },
 };
 
@@ -157,6 +159,8 @@ const BASS_PRESETS = {
   '808 Long Glide': { decay: 2.8, glide: 0.12, drive: 0.35 },
   '808 Short': { decay: 0.5, punch: 10, drive: 0.2, glide: 0 },
   '808 Jerk': { decay: 0.95, punch: 19, pTime: 0.06, click: 0.35, drive: 0.6, tone: 3600, glide: 0.07 },
+  '808 Bounce': { decay: 2.2, punch: 14, pTime: 0.035, click: 0.15, drive: 0.95, tone: 3200, glide: 0.07, follow: 1, gain: 0.85 },
+  '808 Heavy': { decay: 5, punch: 7, pTime: 0.05, click: 0.1, drive: 1, tone: 2600, glide: 0.16, follow: 1, gain: 0.85 },
   '808 Dark Slide': { decay: 4, punch: 8, pTime: 0.04, click: 0.15, drive: 0.45, tone: 2200, glide: 0.22, follow: 1, gain: 0.8 },
 };
 
@@ -170,6 +174,8 @@ const DRUM_PRESETS = {
   'Clap': { kind: 'clap', decay: 1, tone: 0.5 },
   'Clap Big': { kind: 'clap', decay: 1.8, tone: 0.4 },
   'Clap Dry': { kind: 'clap', decay: 0.7, tone: 0.75, snap: 0.8, gain: 1.2 },
+  'Kick Bounce': { kind: 'kick', tune: 1, decay: 0.5, tone: 0.75, snap: 0.95, drive: 0.55, gain: 1.1 },
+  'Clap Hard': { kind: 'clap', decay: 0.85, tone: 0.8, snap: 0.95, drive: 0.35, gain: 1.3 },
   'Snare Jerk': { kind: 'snare', tune: 5, decay: 0.5, tone: 0.85, snap: 0.9, gain: 0.95 },
   'Hi-Hat': { kind: 'hat', decay: 1, tone: 0.6, gain: 0.8 },
   'Hi-Hat Tight': { kind: 'hat', decay: 0.55, tone: 0.8, gain: 0.8 },

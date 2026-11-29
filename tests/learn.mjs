@@ -22,14 +22,14 @@ const next = async () => { await page.click('.lfoot .btn:last-child'); await tic
 const demo = async () => { await page.click('.lbtns .btn:has-text("Сделай за меня")'); await tick(); };
 
 ok('panel auto-opens first time', await ev(() => document.body.classList.contains('learn') && !!document.querySelector('#learn .lcard')));
-ok('three courses', (await page.$$('#learn .lcard')).length === 3);
+ok('five courses + generator', (await page.$$('#learn .lcard')).length === 6 && (await page.$$('#learn [data-gen]')).length === 4);
 await shot('01-home');
 await page.click('#learn summary');
 await page.waitForTimeout(200);
 await shot('02-refs');
 await page.click('#learn summary');
 
-await page.click('#learn .lcard:nth-of-type(1) .btn.acc');
+await page.click('#learn .lcard:nth-of-type(2) .btn.acc');
 await tick();
 let st = await state();
 ok('intro starts', st.c === 'intro' && st.s === 0 && !st.pass && st.spots >= 1, JSON.stringify(st));
@@ -60,7 +60,7 @@ await next();
 ok('intro finished', await ev(() => !Bt.UI.lc && JSON.parse(localStorage.getItem('bt:learn')).intro.done === 1));
 await ev(() => Bt.Engine.setMode('pattern'));
 
-await page.click('#learn .lcard:nth-of-type(2) .btn.acc');
+await page.click('#learn .lcard:nth-of-type(3) .btn.acc');
 await page.waitForTimeout(300);
 await page.click('.modal .btn.acc');
 await page.waitForTimeout(500);
@@ -129,7 +129,7 @@ const jerkRender = await ev(async () => {
 });
 ok('jerk song renders', jerkRender.sec > 80 && jerkRender.peak > 0.5 && jerkRender.peak <= 1.0 && jerkRender.rms > -20, JSON.stringify(jerkRender));
 
-await page.click('#learn .lcard:nth-of-type(3) .btn.acc');
+await page.click('#learn .lcard:nth-of-type(4) .btn.acc');
 await page.waitForTimeout(300);
 if (await page.$('.modal')) await page.click('.modal .btn.acc');
 await page.waitForTimeout(500);
@@ -159,16 +159,70 @@ const pr = await ev(async () => {
 });
 ok('plugg song renders', pr.sec > 40 && pr.peak > 0.3 && pr.peak <= 1.0, JSON.stringify(pr));
 
+for (const [nth, key] of [[5, 'bounce'], [6, 'heavy']]) {
+  await page.click(`#learn .lcard:nth-of-type(${nth}) .btn.acc`);
+  await page.waitForTimeout(300);
+  if (await page.$('.modal')) await page.click('.modal .btn.acc');
+  await page.waitForTimeout(500);
+  st = await state();
+  ok(`${key} starts`, st.c === key && st.s === 0, JSON.stringify(st));
+  const n = await page.evaluate(() => document.querySelectorAll('.ldots i').length);
+  for (let i = 0; i < n; i++) {
+    st = await state();
+    const hasDemo = await page.$('.lbtns .btn:has-text("Сделай за меня")');
+    if (hasDemo) {
+      ok(`${key} step ${i} pending`, !st.pass, JSON.stringify(st));
+      await demo();
+      st = await state();
+      ok(`${key} step ${i} demo passes`, st.pass, JSON.stringify(st));
+    }
+    if (SHOTS && i === 5) await shot(`12-${key}-step5`);
+    await next();
+  }
+  ok(`${key} finished`, await page.evaluate(k => !Bt.UI.lc && (JSON.parse(localStorage.getItem('bt:learn'))[k] || {}).done === 1, key));
+  const r = await ev(async () => {
+    const buf = await Bt.Engine.render({ mode: 'song', tail: 1 });
+    const d = buf.getChannelData(0); let pk = 0, s = 0;
+    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; s += d[i] * d[i]; }
+    return { sec: +(buf.length / buf.sampleRate).toFixed(1), peak: +pk.toFixed(3), rms: +(10 * Math.log10(s / d.length)).toFixed(1) };
+  });
+  ok(`${key} song renders loud`, r.sec > 50 && r.peak > 0.5 && r.peak <= 1.0 && r.rms > -14, JSON.stringify(r));
+}
+
+const gens = await ev(async () => {
+  const out = {};
+  for (const k of ['jerk', 'plugg', 'bounce', 'heavy']) {
+    const names = new Set();
+    for (let i = 0; i < 3; i++) {
+      const p = window.__gen(k);
+      await window.__load(p);
+      const notes = Bt.P.patterns.reduce((a, x) => a + Object.values(x.notes).reduce((b, y) => b + y.length, 0), 0);
+      const bad = Bt.P.patterns.some(x => Object.values(x.notes).some(arr => arr.some(n => !(n.d > 0) || n.t < 0 || n.t >= x.len || !(n.n >= 0 && n.n <= 127))));
+      names.add(Bt.P.name);
+      out[k + i] = { notes, clips: Bt.P.playlist.clips.length, bad, minor: Bt.P.scale === 'minor' };
+    }
+    out[k + '_variety'] = names.size;
+  }
+  return out;
+});
+ok('generator builds valid beats', Object.entries(gens).filter(([k]) => !k.endsWith('_variety')).every(([, v]) => v.notes > 25 && v.clips >= 3 && !v.bad && v.minor), JSON.stringify(gens));
+ok('generator gives different beats', ['jerk', 'plugg', 'bounce', 'heavy'].filter(k => gens[k + '_variety'] >= 2).length >= 3, JSON.stringify(gens));
+await page.click('#learn .lcard.lgen [data-gen="bounce"]');
+await page.waitForTimeout(400);
+if (await page.$('.modal')) { await page.click('.modal .btn.acc'); await page.waitForTimeout(500); }
+ok('generator button loads beat', await ev(() => /Качающий/.test(Bt.P.name) && Bt.P.channels.length === 5), await ev(() => Bt.P.name));
+await shot('13-generated');
+
 const tpl = await ev(async () => {
   const out = {};
-  for (const k of ['jerk', 'plugg']) {
+  for (const k of ['jerk', 'plugg', 'bounce', 'heavy']) {
     const p = Bt.TEMPLATES[k]();
     await window.__load(p);
     out[k] = { name: p.name, pats: p.patterns.length, clips: p.playlist.clips.length, learn: p.learn || null };
   }
   return out;
 });
-ok('templates from courses', tpl.jerk.clips >= 9 && tpl.plugg.clips === 5 && !tpl.jerk.learn, JSON.stringify(tpl));
+ok('templates from courses', tpl.jerk.clips >= 9 && tpl.plugg.clips === 5 && tpl.bounce.clips >= 3 && tpl.heavy.clips >= 3 && !tpl.jerk.learn && !tpl.bounce.learn, JSON.stringify(tpl));
 ok('templates listed in browser', await ev(() => [...document.querySelectorAll('#browser .bitem.tpl b')].map(b => b.textContent).join(',').includes('Джерк')));
 
 await ctx.close();
