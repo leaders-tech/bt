@@ -78,7 +78,7 @@ Object.assign(UI, {
       let envCv = null;
       const redrawEnv = () => envCv && this.drawEnv(envCv, ch.params, g.env);
       for (const sp of g.params) {
-        ks.append(paramControl(sp, ch.params[sp.id], v => { ch.params[sp.id] = v; redrawEnv(); if (sp.id === 'kind') { ch.cut = v === 'hat' || v === 'ohat' ? 1 : 0; } }, () => { History.commit('Звук'); if (ch.type === 'sampler') this.renderWin('ch-' + id); else if (sp.options) Engine.preview(ch, null, 0.85, 0.4); }, 36));
+        ks.append(paramControl(sp, ch.params[sp.id], v => { ch.params[sp.id] = v; redrawEnv(); if (sp.id === 'kind') { ch.cut = v === 'hat' || v === 'ohat' || /^s:[ho]_/.test(v) ? 1 : 0; } }, () => { History.commit('Звук'); if (ch.type === 'sampler') this.renderWin('ch-' + id); else if (sp.options) Engine.preview(ch, null, 0.85, 0.4); }, 36));
       }
       sec.append(ks);
       if (g.env) { envCv = h('canvas', { class: 'envcv' }); sec.append(envCv); requestAnimationFrame(redrawEnv); }

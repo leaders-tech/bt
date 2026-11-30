@@ -152,7 +152,7 @@ class Voice {
   }
 }
 
-const mkOsc = (ctx, type) => { const o = ctx.createOscillator(); o.type = type; return o; };
+const mkOsc = (ctx, type) => { const o = ctx.createOscillator(); if (typeof type === 'string' && type.startsWith('w:')) o.setPeriodicWave(periodicWave(ctx, type.slice(2))); else o.type = type; return o; };
 const mkGain = (ctx, v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
 const mkFilt = (ctx, type, f, q) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q != null) b.Q.value = q; return b; };
 function mkNoise(V, ctx) {
@@ -282,7 +282,7 @@ function playSynth(ctx, out, p, t, midi, vel, dur, opt) {
 function play808(ctx, out, p, t, midi, vel, dur, opt) {
   const V = new Voice(ctx, out, t);
   const f = mtof(midi);
-  const o = V.add(mkOsc(ctx, 'sine'));
+  const o = V.add(mkOsc(ctx, p.wave || 'sine'));
   const slide = opt && opt.slideFrom != null && p.glide > 0;
   if (slide) {
     o.frequency.setValueAtTime(mtof(opt.slideFrom), t);
@@ -349,6 +349,12 @@ function playDrum(ctx, out, p, t, midi, vel, dur) {
     dest = ws;
   }
   let end = t + 0.1;
+  if (typeof p.kind === 'string' && p.kind.startsWith('s:')) {
+    end = playSpecDrum(ctx, V, p, t, lvl, tr, dest);
+    V.start();
+    V.stopAt(end + 0.02);
+    return V;
+  }
   const metal = (base, gainV) => {
     const m = mkGain(ctx, gainV);
     for (const r of [2, 3, 4.16, 5.43, 6.79, 8.21]) {

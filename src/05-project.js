@@ -26,7 +26,7 @@ function makeChannel(proj, type, preset, extra) {
     vol: 0.8, pan: 0, mute: false, solo: false,
     mixer: nextFreeInsert(proj),
     mono: type === 'bass808' || (type === 'synth' && params.glide > 0),
-    cut: type === 'drum' && (params.kind === 'hat' || params.kind === 'ohat') ? 1 : 0,
+    cut: type === 'drum' && (params.kind === 'hat' || params.kind === 'ohat' || /^s:[ho]_/.test(params.kind)) ? 1 : 0,
     root: type === 'bass808' ? 36 : 60,
   };
   Object.assign(ch, extra || {});

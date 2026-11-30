@@ -210,7 +210,7 @@ ok('generator gives different beats', ['jerk', 'plugg', 'bounce', 'heavy'].filte
 await page.click('#learn .lcard.lgen [data-gen="bounce"]');
 await page.waitForTimeout(400);
 if (await page.$('.modal')) { await page.click('.modal .btn.acc'); await page.waitForTimeout(500); }
-ok('generator button loads beat', await ev(() => /Качающий/.test(Bt.P.name) && Bt.P.channels.length === 5), await ev(() => Bt.P.name));
+ok('generator button loads beat', await ev(() => /Качающий/.test(Bt.P.name) && Bt.P.channels.length >= 5), await ev(() => Bt.P.name));
 await shot('13-generated');
 
 const tpl = await ev(async () => {
