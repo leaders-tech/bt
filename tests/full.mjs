@@ -149,6 +149,12 @@ ok('chord stamp', (await ev(() => Bt.UI.rollNotes().length)) === before + 4);
 await page.click('.rbar button:has-text("Инструменты")');
 await page.click('.menu button:has-text("Легато")');
 ok('legato', true);
+// roll tools: fade out
+await ev(() => { Bt.UI.rollSel.clear(); for (const n of Bt.UI.rollNotes()) n.v = 0.8; });
+await page.click('.rbar button:has-text("Инструменты")');
+await page.click('.menu button:has-text("Затухание")');
+const fadeV = await ev(() => { const ns = Bt.UI.rollNotes().slice().sort((a, b) => a.t - b.t); return [ns[0].v, ns[ns.length - 1].v]; });
+ok('fade out', fadeV[0] > 0.7 && fadeV[1] < 0.2, JSON.stringify(fadeV));
 // keyboard octave and play note into roll channel
 await page.keyboard.press(']');
 ok('octave up', (await ev(() => Bt.UI.kbOct)) === 5);

@@ -451,6 +451,16 @@ Object.assign(UI, {
       for (const n of src) { n.t = +(t0 + (n.t - t0) * f).toFixed(4); n.d = +Math.max(0.05, n.d * f).toFixed(4); }
       done(f > 1 ? 'Растянуть' : 'Сжать');
     };
+    const fade = up => {
+      const src = target();
+      if (src.length < 2) return this.toast('Нужно хотя бы 2 ноты');
+      const a = Math.min(...src.map(n => n.t)), b = Math.max(...src.map(n => n.t));
+      for (const n of src) {
+        const k = b > a ? (n.t - a) / (b - a) : 0;
+        n.v = +clamp(n.v * (up ? 0.15 + 0.85 * k : 1 - 0.85 * k), 0.03, 1).toFixed(3);
+      }
+      done(up ? 'Нарастание' : 'Затухание');
+    };
     this.menu(x, y, [
       { head: this.rollSel.size ? 'Для выделенных нот (' + this.rollSel.size + ')' : 'Для всех нот канала' },
       { label: 'Ролл: нарезать на 2', action: chop(2) },
@@ -469,6 +479,8 @@ Object.assign(UI, {
         for (const n of target()) { n.v = +clamp(n.v + (Math.random() - 0.5) * 0.18, 0.05, 1).toFixed(3); n.t = +Math.max(0, n.t + (Math.random() - 0.5) * 0.12).toFixed(4); }
         done('Хуманайз');
       } },
+      { label: 'Затухание (к концу тише)', action: () => fade(false) },
+      { label: 'Нарастание (к концу громче)', action: () => fade(true) },
       { label: 'Страм (аккорды «гитарой»)', action: () => {
         const by = {};
         for (const n of target()) (by[n.t.toFixed(3)] = by[n.t.toFixed(3)] || []).push(n);
