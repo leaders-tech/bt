@@ -3,6 +3,7 @@ const RK = { KW: 58, RH: 22, VH: 72 };
 Object.assign(UI, {
   rollCh: null,
   tool: 'draw',
+  lane: 'v',
   chord: 'none',
   ghost: true,
   rollSel: new Set(),
@@ -67,15 +68,18 @@ Object.assign(UI, {
     scale.dataset.learn = 'scale';
     const ghost = h('button', { class: 'btn small' + (this.ghost ? ' on' : ''), hint: 'Показывать полупрозрачно ноты других каналов этого паттерна', text: 'Призраки' });
     ghost.addEventListener('click', () => { this.ghost = !this.ghost; ghost.classList.toggle('on', this.ghost); this.drawRoll(); });
-    const q = h('button', { class: 'btn small', hint: 'Квантовать: выровнять начало нот по сетке (Ctrl+Q)', text: 'Квантовать', onclick: () => this.quantize() });
-    const tl = h('button', { class: 'btn small', hint: 'Роллы, легато, арпеджио, хуманайз и другие операции над нотами', text: 'Инструменты' });
+    const lane = optSelect(Object.entries(LANES).map(([k, L]) => [k, L.label]), this.lane, x => { this.lane = x; this.drawRoll(); });
+    lane.dataset.hint = 'Что рисовать в нижней дорожке: громкость, панорама или подстройка нот. Правая кнопка в дорожке — сбросить';
+    lane.dataset.learn = 'lane';
+    const q = h('button', { class: 'btn small', hint: 'Квантовать: выровнять начало нот по сетке (Ctrl+Q). Настройки — Alt+Q', text: 'Квантовать', onclick: () => this.quantize() });
+    const tl = h('button', { class: 'btn small', hint: 'Затухание, LFO, ролл, флэм, арпеджио, страм, случайно, лад и другие операции над нотами', text: 'Инструменты', 'data-learn': 'rtools' });
     tl.addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); this.rollToolsMenu(r.left, r.bottom + 4); });
     const play = h('button', { class: 'btn small icon ghost', 'aria-label': 'Прослушать', hint: 'Прослушать звук канала', onclick: () => Engine.preview(ch, null, 0.85, 0.5) }, ico('tri'));
     const inst = h('button', { class: 'btn small icon ghost', 'aria-label': 'Настройки инструмента', hint: 'Настройки инструмента', onclick: () => this.openInstr(ch.id) }, ico('gear'));
     const lenSel = optSelect([16, 32, 48, 64, 96, 128].map(n => [n, n / 16 + ' т.']), pat.len, x => { pat.len = +x; History.commit('Длина'); this.renderRack(); this.drawRoll(); this.renderPlaylist(); });
     lenSel.dataset.hint = 'Длина паттерна в тактах';
     lenSel.dataset.learn = 'rlen';
-    bar.append(chSel, play, inst, h('span', { class: 'sep' }), tools, snap, chord, h('span', { class: 'sep' }), key, scale, ghost, h('span', { class: 'sep' }), q, tl, lenSel);
+    bar.append(chSel, play, inst, h('span', { class: 'sep' }), tools, snap, chord, h('span', { class: 'sep' }), key, scale, ghost, h('span', { class: 'sep' }), lane, q, tl, lenSel);
     const area = h('div', { class: 'rcv', 'data-learn': 'rollcv' });
     const cv = h('canvas', { class: 'cv', tabindex: 0, 'aria-label': 'Piano Roll' });
     area.append(cv);
@@ -224,17 +228,21 @@ Object.assign(UI, {
     c.fillRect(0, gy1, W, 1);
     c.fillStyle = '#5d5f69';
     c.font = '500 11px Inter, sans-serif';
-    c.fillText('Velocity', 8, gy1 + 14);
+    const LN = LANES[this.lane];
+    c.fillText(LN.label, 8, gy1 + 14);
     c.save();
     c.beginPath(); c.rect(RK.KW, gy1, W - RK.KW, H - gy1); c.clip();
     const lh = RK.VH - 14;
+    const ly = val => H - 4 - (val - LN.min) / (LN.max - LN.min) * lh;
+    if (LN.bi) { c.fillStyle = '#2b2c34'; c.fillRect(RK.KW, Math.round(ly(0)), W - RK.KW, 1); }
     for (const n of notes) {
       const x = G.x(n.t);
       if (x < RK.KW - 4 || x > W) continue;
       const sel = this.rollSel.has(n);
-      const top = H - 4 - n.v * lh;
+      const top = ly(laneGet(n, this.lane));
+      const base = LN.bi ? ly(0) : H - 4;
       c.fillStyle = sel ? '#ffffff' : ch.color;
-      c.fillRect(x, top, 2, H - 4 - top);
+      c.fillRect(x, Math.min(top, base), 2, Math.abs(base - top) || 1);
       c.beginPath(); c.arc(x + 1, top, 3.5, 0, Math.PI * 2); c.fill();
     }
     c.restore();
@@ -271,7 +279,7 @@ Object.assign(UI, {
         this.drawRoll();
         return;
       }
-      if (y >= G.gy1) { op = { kind: 'vel', changed: false }; this.velEdit(G, x, y); op.changed = true; return; }
+      if (y >= G.gy1) { op = { kind: 'vel', reset: e.button === 2, changed: false }; this.velEdit(G, x, y, op.reset); op.changed = true; return; }
       const hit = this.hitNote(G, x, y);
       const notes = this.rollNotes();
       if (e.button === 2 || this.tool === 'erase') {
@@ -323,7 +331,7 @@ Object.assign(UI, {
         if (y > RK.RH && y < G.gy1 && x > RK.KW) {
           const hit = this.hitNote(G, x, y);
           cv.style.cursor = this.tool === 'erase' ? 'not-allowed' : hit ? (hit.edge ? 'ew-resize' : 'grab') : this.tool === 'select' ? 'crosshair' : 'copy';
-          if (hit) this.showValue(noteName(hit.note.n) + ' · ' + Math.round(hit.note.v * 100) + '%');
+          if (hit) this.showValue(noteName(hit.note.n) + ' · ' + Math.round(hit.note.v * 100) + '%' + (hit.note.pan ? ' · ' + LANES.pan.fmt(hit.note.pan) : '') + (hit.note.fine ? ' · ' + LANES.fine.fmt(hit.note.fine) : ''));
         } else cv.style.cursor = x < RK.KW ? 'pointer' : y >= G.gy1 ? 'ns-resize' : 'default';
         return;
       }
@@ -332,7 +340,7 @@ Object.assign(UI, {
         const n = G.n(y);
         if (n !== op.n && y > RK.RH && y < G.gy1) { Engine.noteOff(ch, op.n); Engine.noteOn(ch, n, 0.8); op.n = n; this.rollKey = n; this.drawRoll(); }
       } else if (op.kind === 'vel') {
-        this.velEdit(G, x, y);
+        this.velEdit(G, x, y, op.reset);
       } else if (op.kind === 'erase') {
         const hit = this.hitNote(G, x, y);
         if (hit) { const notes = this.rollNotes(); notes.splice(notes.indexOf(hit.note), 1); this.rollSel.delete(hit.note); op.changed = true; this.drawRoll(); }
@@ -372,7 +380,7 @@ Object.assign(UI, {
       const ch = this.rollChannel();
       if (op.kind === 'key') { Engine.noteOff(ch, op.n); this.rollKey = null; }
       if (op.kind === 'band') this.band = null;
-      if (op.changed) this.notesChanged(op.kind === 'erase' ? 'Стереть' : op.kind === 'vel' ? 'Громкость' : op.fresh ? 'Нота' : 'Правка нот');
+      if (op.changed) this.notesChanged(op.kind === 'erase' ? 'Стереть' : op.kind === 'vel' ? LANES[this.lane].label : op.fresh ? 'Нота' : 'Правка нот');
       op = null;
       this.drawRoll();
     };
@@ -398,15 +406,18 @@ Object.assign(UI, {
     }, { passive: false });
   },
 
-  velEdit(G, x, y) {
+  velEdit(G, x, y, reset) {
+    const L = LANES[this.lane];
     const notes = this.rollNotes();
-    const v = clamp(1 - (y - G.gy1 - 10) / (RK.VH - 14), 0.03, 1);
+    const frac = clamp(1 - (y - G.gy1 - 10) / (RK.VH - 14), 0, 1);
+    let v = reset ? L.def : L.min + frac * (L.max - L.min);
+    if (L.bi && Math.abs(v) < (L.max - L.min) * 0.03) v = 0;
     const pool = this.rollSel.size ? [...this.rollSel] : notes;
     let any = false;
     for (const n of pool) {
-      if (Math.abs(G.x(n.t) - x) <= Math.max(5, G.pps * 0.45)) { n.v = +v.toFixed(3); any = true; }
+      if (Math.abs(G.x(n.t) - x) <= Math.max(5, G.pps * 0.45)) { laneSet(n, this.lane, v); any = true; }
     }
-    if (any) { this.lastVel = v; this.showValue('Громкость: ' + Math.round(v * 100) + '%'); this.drawRoll(); }
+    if (any) { if (this.lane === 'v') this.lastVel = Math.max(0.01, v); this.showValue(L.label + ': ' + L.fmt(v)); this.drawRoll(); }
   },
 
   notesChanged(label) {
@@ -428,99 +439,11 @@ Object.assign(UI, {
     this.toast('Ноты выровнены по сетке');
   },
 
-  rollToolsMenu(x, y) {
-    const notes = this.rollNotes();
-    const target = () => (this.rollSel.size ? [...this.rollSel] : notes.slice());
-    const done = (label, sel) => { if (sel) this.rollSel = new Set(sel); this.notesChanged(label); this.drawRoll(); };
-    const chop = k => () => {
-      const src = target();
-      if (!src.length) return this.toast('Нет нот');
-      const made = [];
-      for (const n of src) {
-        notes.splice(notes.indexOf(n), 1);
-        const part = n.d / k;
-        for (let i = 0; i < k; i++) made.push({ t: +(n.t + i * part).toFixed(4), d: +Math.max(0.05, part * 0.9).toFixed(4), n: n.n, v: +clamp(n.v * (0.75 + 0.25 * (i + 1) / k), 0.05, 1).toFixed(3) });
-      }
-      notes.push(...made);
-      done('Нарезать', made);
-    };
-    const scaleLen = f => () => {
-      const src = target();
-      if (!src.length) return;
-      const t0 = Math.min(...src.map(n => n.t));
-      for (const n of src) { n.t = +(t0 + (n.t - t0) * f).toFixed(4); n.d = +Math.max(0.05, n.d * f).toFixed(4); }
-      done(f > 1 ? 'Растянуть' : 'Сжать');
-    };
-    const fade = up => {
-      const src = target();
-      if (src.length < 2) return this.toast('Нужно хотя бы 2 ноты');
-      const a = Math.min(...src.map(n => n.t)), b = Math.max(...src.map(n => n.t));
-      for (const n of src) {
-        const k = b > a ? (n.t - a) / (b - a) : 0;
-        n.v = +clamp(n.v * (up ? 0.15 + 0.85 * k : 1 - 0.85 * k), 0.03, 1).toFixed(3);
-      }
-      done(up ? 'Нарастание' : 'Затухание');
-    };
-    this.menu(x, y, [
-      { head: this.rollSel.size ? 'Для выделенных нот (' + this.rollSel.size + ')' : 'Для всех нот канала' },
-      { label: 'Ролл: нарезать на 2', action: chop(2) },
-      { label: 'Ролл: нарезать на 3 (триоль)', action: chop(3) },
-      { label: 'Ролл: нарезать на 4', action: chop(4) },
-      { label: 'Ролл: нарезать на 8', action: chop(8) },
-      '-',
-      { label: 'Легато (дотянуть до следующей)', action: () => {
-        const src = target().sort((a, b) => a.t - b.t);
-        const starts = [...new Set(src.map(n => n.t))].sort((a, b) => a - b);
-        const pat = curPat();
-        for (const n of src) { const nx = starts.find(s => s > n.t + 1e-6); n.d = +((nx != null ? nx : Math.max(pat.len, Math.ceil((n.t + n.d) / 16) * 16)) - n.t).toFixed(4); }
-        done('Легато');
-      } },
-      { label: 'Хуманайз (живая игра)', action: () => {
-        for (const n of target()) { n.v = +clamp(n.v + (Math.random() - 0.5) * 0.18, 0.05, 1).toFixed(3); n.t = +Math.max(0, n.t + (Math.random() - 0.5) * 0.12).toFixed(4); }
-        done('Хуманайз');
-      } },
-      { label: 'Затухание (к концу тише)', action: () => fade(false) },
-      { label: 'Нарастание (к концу громче)', action: () => fade(true) },
-      { label: 'Страм (аккорды «гитарой»)', action: () => {
-        const by = {};
-        for (const n of target()) (by[n.t.toFixed(3)] = by[n.t.toFixed(3)] || []).push(n);
-        for (const k in by) by[k].sort((a, b) => a.n - b.n).forEach((n, i) => { n.t = +(n.t + i * 0.12).toFixed(4); });
-        done('Страм');
-      } },
-      { label: 'Арпеджио вверх (1/16)', action: () => {
-        const src = target();
-        const by = {};
-        for (const n of src) (by[n.t.toFixed(3)] = by[n.t.toFixed(3)] || []).push(n);
-        const made = [];
-        for (const k in by) {
-          const ch = by[k].sort((a, b) => a.n - b.n);
-          const t0 = ch[0].t, len = Math.max(...ch.map(n => n.d));
-          for (const n of ch) notes.splice(notes.indexOf(n), 1);
-          for (let i = 0; i < Math.max(1, Math.round(len)); i++) { const n = ch[i % ch.length]; made.push({ t: +(t0 + i).toFixed(4), d: 1, n: n.n + (ch.length < 3 && i % 2 ? 12 : 0), v: n.v }); }
-        }
-        notes.push(...made);
-        done('Арпеджио', made);
-      } },
-      '-',
-      { label: 'Растянуть ×2', action: scaleLen(2) },
-      { label: 'Сжать ×½', action: scaleLen(0.5) },
-      { label: 'Октава вверх', action: () => { for (const n of target()) n.n = clamp(n.n + 12, 0, 127); done('Октава'); } },
-      { label: 'Октава вниз', action: () => { for (const n of target()) n.n = clamp(n.n - 12, 0, 127); done('Октава'); } },
-      { label: 'Развернуть задом наперёд', action: () => {
-        const src = target();
-        if (!src.length) return;
-        const a = Math.min(...src.map(n => n.t)), b = Math.max(...src.map(n => n.t + n.d));
-        for (const n of src) n.t = +(a + b - n.t - n.d).toFixed(4);
-        done('Реверс');
-      } },
-      { label: 'Выделить всё', kbd: 'Ctrl+A', action: () => { this.rollSel = new Set(notes); this.drawRoll(); } },
-    ]);
-  },
-
   rollKeys(e) {
     const notes = this.rollNotes();
     const sel = [...this.rollSel];
     const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+    if (e.altKey && !ctrl && ROLL_ALT_TOOLS[e.code]) { e.preventDefault(); this[ROLL_ALT_TOOLS[e.code]](); return true; }
     if (ctrl && k.toLowerCase() === 'a') { this.rollSel = new Set(notes); this.drawRoll(); return true; }
     if (ctrl && k.toLowerCase() === 'c') { if (sel.length) { const m = Math.min(...sel.map(n => n.t)); this.clipboard = sel.map(n => ({ ...n, t: n.t - m })); this.toast('Скопировано: ' + sel.length); } return true; }
     if (ctrl && k.toLowerCase() === 'x') { if (sel.length) { const m = Math.min(...sel.map(n => n.t)); this.clipboard = sel.map(n => ({ ...n, t: n.t - m })); for (const n of sel) notes.splice(notes.indexOf(n), 1); this.rollSel.clear(); this.notesChanged('Вырезать'); this.drawRoll(); } return true; }

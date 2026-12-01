@@ -596,7 +596,29 @@ TEMPLATES.jerk = () => learnTemplate('jerk');
 TEMPLATES.plugg = () => learnTemplate('plugg');
 TEMPLATES.bounce = () => learnTemplate('bounce');
 TEMPLATES.heavy = () => learnTemplate('heavy');
-TEMPLATE_LIST.splice(1, 0, ['jerk', 'Джерк', '120 BPM, 808 на каждую долю, глайды'], ['plugg', 'Плаг', '92 BPM, неровный 808, триоли'], ['bounce', 'Качающий бит', '135 BPM, бочка и 808 на каждую долю, сайдчейн'], ['heavy', 'Тяжёлый 808', '150 BPM, 808 тянется и съезжает']);
+TEMPLATES.zanovo = () => {
+  const p = learnTemplate('bounce');
+  const shift = -p.key;
+  p.name = 'Как «заново»';
+  p.bpm = 135; p.key = 0; p.scale = 'minor';
+  const beat = LX.pat(p, 'beat'), c8 = LX.ch(p, '808'), mel = LX.pat(p, 'mel'), lead = LX.ch(p, 'lead');
+  LX.set(beat, LX.ch(p, 'clap'), []);
+  LX.set(beat, LX.ch(p, 'hat'), [2, 6, 10, 14, 18, 22, 26, 30].map(t => N(t, 60, 0.5, 0.8)));
+  LX.set(beat, LX.ch(p, 'ohat'), [N(7, 60, 1, 0.7), N(23, 60, 1, 0.7)]);
+  const r = LX.r808(p);
+  LX.set(beat, c8, [0, 0, 3, 5, 0, 0, 3, 5].map((x, i) => N(i * 4, r + x, 3, i % 4 ? 0.9 : 1)));
+  if (mel && lead) { for (const n of LX.notes(mel, lead)) n.n += shift; mel.name = 'Мелодия (пример из урока)'; }
+  const brk = drumsOnlyPat(p);
+  if (brk) brk.name = 'Только ударные';
+  const tr = p.playlist.tracks;
+  tr[0].name = 'Мелодия'; tr[1].name = 'Бит + 808'; tr[2].name = 'Только ударные';
+  const k = (pid, t, st, l) => ({ id: uid('k'), p: pid, tr: t, s: st * 16, l: l * 16 });
+  p.playlist.clips = [k(brk.id, 2, 0, 8), k(beat.id, 1, 8, 20), k(brk.id, 2, 28, 2), k(beat.id, 1, 30, 20)];
+  if (mel) p.playlist.clips.push(k(mel.id, 0, 8, 20), k(mel.id, 0, 30, 20));
+  p.curPat = beat.id;
+  return p;
+};
+TEMPLATE_LIST.splice(1, 0, ['jerk', 'Джерк', '120 BPM, 808 на каждую долю, глайды'], ['plugg', 'Плаг', '92 BPM, неровный 808, триоли'], ['bounce', 'Качающий бит', '135 BPM, бочка и 808 на каждую долю, сайдчейн'], ['zanovo', 'Как «заново»', '135 BPM, до минор, 808 C–C–D#–F на доли, 8 тактов ударных в начале'], ['heavy', 'Тяжёлый 808', '150 BPM, 808 тянется и съезжает']);
 
 Object.assign(UI, {
   learnOpen: false,

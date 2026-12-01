@@ -354,3 +354,15 @@ body.learn #main{grid-template-columns:232px minmax(0,1fr) 340px}
 
 .rackin{position:relative}
 .phd{position:absolute;left:0;top:0;width:2px;margin-left:-1px;background:var(--acc);box-shadow:0 0 8px var(--acc);pointer-events:none;z-index:3;display:none;will-change:transform}
+
+.modal.tool{background:rgba(5,6,8,.18);backdrop-filter:none;place-items:start end;padding:64px 20px 16px}
+.modal.tool .dlg{width:min(400px,100%)}
+.tooldlg .tfield{display:grid;grid-template-columns:118px 1fr 96px;align-items:center;gap:8px;margin:7px 0}
+.tooldlg .tfield label{font-size:12px;color:var(--dim)}
+.tooldlg .tfield select{grid-column:2 / 4;height:30px}
+.tooldlg input[type=range]{width:100%;accent-color:var(--acc)}
+.tooldlg .tval{font-family:var(--mono);font-size:12px;color:var(--ink);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tooldlg .tpre{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.tooldlg .tnote{font-size:12px;color:var(--dim);margin:8px 0 0}
+.tooldlg .tcheck{font-size:13px;margin:8px 0}
+@media (max-width:700px){.modal.tool{place-items:end center;padding:8px}.tooldlg .tfield{grid-template-columns:96px 1fr 80px}}

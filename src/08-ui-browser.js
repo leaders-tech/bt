@@ -30,7 +30,7 @@ Object.assign(UI, {
       return el;
     }));
     sec('drum', 'Ударные', Object.keys(DRUM_PRESETS).map(n => item(n, TYPE_COLORS.drum, () => this.addChannel('drum', n), () => this.previewPreset('drum', n))));
-    const bassSynths = ['Sub Bass', 'Reese Bass', 'Acid 303', 'Deep House Bass'];
+    const bassSynths = ['Sub Bass', 'Reese Bass', 'Acid 303', 'Deep House Bass', 'Square Bass', 'Wobble Bass'];
     sec('bass', '808 и бас', [
       ...Object.keys(BASS_PRESETS).map(n => item(n, TYPE_COLORS.bass808, () => this.addChannel('bass808', n), () => this.previewPreset('bass808', n))),
       ...bassSynths.map(n => item(n, TYPE_COLORS.synth, () => this.addChannel('synth', n), () => this.previewPreset('synth', n, 36))),

@@ -169,10 +169,15 @@ function hit(g, t, peak, att, dec) {
   return t + att + dec;
 }
 
+function velGain(vel, sens) {
+  const v = clamp(vel, 0, 1);
+  return (1 - sens + sens * v) * Math.min(1, v / 0.3);
+}
+
 function playSynth(ctx, out, p, t, midi, vel, dur, opt) {
   const V = new Voice(ctx, out, t);
   const nU = Math.max(1, Math.round(p.uni));
-  const velAmt = 1 - p.velS + p.velS * vel;
+  const velAmt = velGain(vel, p.velS);
   const amp = mkGain(ctx, 0);
   let tail = amp;
   if (p.lfoT === 'amp' && p.lfoD > 0) {
@@ -298,7 +303,7 @@ function play808(ctx, out, p, t, midi, vel, dur, opt) {
   const lp = mkFilt(ctx, 'lowpass', p.tone, 0.5);
   const post = mkGain(ctx, 1 / (1 + p.drive * 0.6));
   o.connect(amp).connect(ws).connect(lp).connect(post).connect(V.vca);
-  const peak = 0.85 * (0.45 + 0.55 * vel) * p.gain;
+  const peak = 0.85 * velGain(vel, p.velS == null ? 0.55 : p.velS) * p.gain;
   const g = amp.gain, A = slide ? 0.006 : 0.003, D = p.decay;
   const val = x => x < A ? peak * x / A : peak * Math.pow(5e-4 / peak, (x - A) / (D - A));
   g.setValueAtTime(0, t);
@@ -339,7 +344,7 @@ function playDrum(ctx, out, p, t, midi, vel, dur) {
   const V = new Voice(ctx, out, t);
   const tr = Math.pow(2, (p.tune + (midi - 60)) / 12);
   const dm = p.decay, tone = p.tone, snap = p.snap;
-  const lvl = (0.3 + 0.7 * vel) * p.gain;
+  const lvl = velGain(vel, p.velS == null ? 0.7 : p.velS) * p.gain;
   let dest = V.vca;
   if (p.drive > 0.01) {
     const ws = ctx.createWaveShaper();
@@ -606,7 +611,7 @@ function playSampler(ctx, out, p, t, midi, vel, dur) {
   V.add(src, st);
   const amp = mkGain(ctx, 0);
   src.connect(amp).connect(V.vca);
-  const peak = (0.35 + 0.65 * vel) * p.gain;
+  const peak = velGain(vel, p.velS == null ? 0.65 : p.velS) * p.gain;
   const g = amp.gain, A = Math.max(0.001, p.a), R = Math.max(0.005, p.r);
   g.setValueAtTime(0, t);
   g.linearRampToValueAtTime(peak, t + A);

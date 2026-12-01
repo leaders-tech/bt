@@ -200,7 +200,7 @@ class Graph {
     for (const ch of this.proj.channels) this.updateChannel(ch);
   }
 
-  trigger(ch, midi, vel, t, dur) {
+  trigger(ch, midi, vel, t, dur, x) {
     const S = this.chans[ch.id];
     const play = INSTR_PLAY[ch.type];
     if (!S || !play) return null;
@@ -216,9 +216,20 @@ class Graph {
     if (ch.cut) {
       for (const v of this.voices) if (v.cut === ch.cut && v.t0 < t && v.end > t) v.choke(t);
     }
-    let v = null;
-    try { v = play(this.ctx, S.input, ch.params, t, midi, vel, dur, opt); } catch (e) { console.error(e); }
-    if (!v) return null;
+    let v = null, dest = S.input, pn = null;
+    if (x && x.pan) {
+      pn = this.ctx.createStereoPanner();
+      pn.pan.value = clamp(x.pan, -1, 1);
+      pn.connect(S.input);
+      dest = pn;
+    }
+    const m = x && x.fine ? midi + clamp(x.fine, -100, 100) / 100 : midi;
+    try { v = play(this.ctx, dest, ch.params, t, m, vel, dur, opt); } catch (e) { console.error(e); }
+    if (!v) { if (pn) pn.disconnect(); return null; }
+    if (pn && this.ctx instanceof AudioContext) {
+      const wait = () => { const left = (isFinite(v.end) ? v.end : this.ctx.currentTime + 5) - this.ctx.currentTime; if (left > 0) setTimeout(wait, left * 1000 + 500); else { try { pn.disconnect(); } catch (e) {} } };
+      setTimeout(wait, 1000);
+    }
     v.midi = midi;
     v.noteEnd = dur != null && isFinite(dur) ? t + dur : Infinity;
     v.cut = ch.cut;
@@ -489,7 +500,7 @@ const Engine = {
     const evs = collectEvents(P, this.mode, P.curPat, p0, p1, this.loopSong);
     for (const e of evs) {
       const t = Math.max(this.ctx.currentTime, this.timeOf(e.pos + swingOffset(P, e.n.t)));
-      g.trigger(e.ch, e.n.n, e.n.v, t, e.n.d * sd);
+      g.trigger(e.ch, e.n.n, e.n.v, t, e.n.d * sd, e.n);
       this.hits.push({ id: e.ch.id, t });
     }
     if (this.hits.length > 400) this.hits.splice(0, this.hits.length - 400);
@@ -577,7 +588,7 @@ const Engine = {
       const p0 = a / sd, p1 = Math.min(lenSteps, b / sd);
       if (p0 >= lenSteps) return;
       const evs = mode === 'song' ? collectEvents(proj, 'song', pid, p0, p1, false) : collectEvents(proj, 'pattern', pid, p0, p1, true);
-      for (const e of evs) g.trigger(e.ch, e.n.n, e.n.v, (e.pos + swingOffset(proj, e.n.t)) * sd, e.n.d * sd);
+      for (const e of evs) g.trigger(e.ch, e.n.n, e.n.v, (e.pos + swingOffset(proj, e.n.t)) * sd, e.n.d * sd, e.n);
       for (let s = Math.ceil(p0 - 1e-9); s < p1; s++) g.step(s, s * sd, sd);
     };
     const CH = 2;

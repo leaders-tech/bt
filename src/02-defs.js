@@ -61,7 +61,7 @@ const SYNTH_SPEC = [
     { id: 'pDec', label: 'Pitch dec', min: 0.005, max: 1, def: 0.05, curve: 'log', fmt: fmtS },
     { id: 'glide', label: 'Глайд', min: 0, max: 0.5, def: 0, fmt: fmtS, hint: 'Скольжение между нотами (работает в моно)' },
     { id: 'drive', label: 'Драйв', min: 0, max: 1, def: 0, fmt: fmtPct },
-    { id: 'velS', label: 'Velocity', min: 0, max: 1, def: 0.6, fmt: fmtPct, hint: 'Насколько сила нажатия влияет на громкость' },
+    { id: 'velS', label: 'Velocity', min: 0, max: 1, def: 0.6, fmt: fmtPct, hint: 'Насколько громкость нот (velocity) влияет на громкость звука. 100% — тихая нота звучит совсем тихо' },
     { id: 'gain', label: 'Громк.', min: 0, max: 2, def: 0.8, fmt: fmtPct },
   ] },
 ];
@@ -81,6 +81,7 @@ const BASS_SPEC = [
     { id: 'tone', label: 'Яркость', min: 100, max: 12000, def: 2500, curve: 'log', fmt: fmtHz },
     { id: 'glide', label: 'Глайд', min: 0, max: 0.5, def: 0.06, fmt: fmtS, hint: 'Скольжение, когда новая нота перекрывает старую' },
     { id: 'follow', label: 'По длине ноты', options: [[0, 'Нет'], [1, 'Да']], def: 0 },
+    { id: 'velS', label: 'Velocity', min: 0, max: 1, def: 0.55, fmt: fmtPct, hint: 'Насколько громкость нот (velocity) влияет на громкость звука. 100% — тихая нота звучит совсем тихо' },
     { id: 'gain', label: 'Громк.', min: 0, max: 2, def: 1, fmt: fmtPct },
   ] },
 ];
@@ -100,6 +101,7 @@ const DRUM_SPEC = [
     { id: 'tone', label: 'Окрас', min: 0, max: 1, def: 0.5, fmt: fmtPct },
     { id: 'snap', label: 'Атака', min: 0, max: 1, def: 0.5, fmt: fmtPct },
     { id: 'drive', label: 'Драйв', min: 0, max: 1, def: 0, fmt: fmtPct },
+    { id: 'velS', label: 'Velocity', min: 0, max: 1, def: 0.7, fmt: fmtPct, hint: 'Насколько громкость нот (velocity) влияет на громкость звука. 100% — тихая нота звучит совсем тихо' },
     { id: 'gain', label: 'Громк.', min: 0, max: 2, def: 1, fmt: fmtPct },
   ] },
 ];
@@ -117,6 +119,7 @@ const SAMPLER_SPEC = [
     { id: 'rev', label: 'Реверс', options: [[0, 'Нет'], [1, 'Да']], def: 0 },
     { id: 'a', label: 'Attack', min: 0.001, max: 2, def: 0.002, curve: 'log', fmt: fmtS },
     { id: 'r', label: 'Release', min: 0.005, max: 3, def: 0.05, curve: 'log', fmt: fmtS },
+    { id: 'velS', label: 'Velocity', min: 0, max: 1, def: 0.65, fmt: fmtPct, hint: 'Насколько громкость нот (velocity) влияет на громкость звука. 100% — тихая нота звучит совсем тихо' },
     { id: 'gain', label: 'Громк.', min: 0, max: 2, def: 1, fmt: fmtPct },
   ] },
 ];
@@ -157,6 +160,27 @@ const SYNTH_PRESETS = {
   'Jerk Keys': { o1w: 'w:keys_jerk', o2lvl: 0, uni: 2, uniDet: 6, uniSpr: 0.5, cutoff: 20000, res: 0, a: 0.012, d: 0.35, s: 0.3, r: 0.15, velS: 0.5, gain: 0.85 },
   'Dark Organ': { o1w: 'square', o2w: 'sawtooth', o2oct: 1, o2lvl: 0.35, sub: 0.3, uni: 2, uniDet: 9, uniSpr: 0.6, cutoff: 2400, res: 0.6, a: 0.02, d: 0.4, s: 0.9, r: 0.25, lfoT: 'amp', lfoR: 5.5, lfoD: 0.12, drive: 0.15, gain: 0.5 },
   'Dark Pad': { o1w: 'sawtooth', o2w: 'triangle', o2oct: -1, o2lvl: 0.5, uni: 4, uniDet: 14, uniSpr: 0.9, cutoff: 650, res: 1.2, fEnv: 0.15, fa: 1, fd: 2, fs: 0.4, fr: 1.5, a: 0.6, d: 1.5, s: 0.85, r: 1.6, lfoT: 'filter', lfoR: 0.18, lfoD: 0.3, gain: 0.85 },
+  'Dark Lead Octave': { o1w: 'w:lead_bounce', o2w: 'w:lead_bounce', o2oct: 1, o2fine: 0, o2lvl: 0.55, uni: 2, uniDet: 7, uniSpr: 0.6, cutoff: 20000, res: 0, a: 0.02, d: 0.5, s: 0.45, r: 0.14, gain: 0.65 },
+  'Dark Lead Soft': { o1w: 'w:lead_bounce', o2lvl: 0, uni: 3, uniDet: 9, uniSpr: 0.7, cutoff: 2600, res: 0.5, keyTr: 0.5, a: 0.04, d: 0.8, s: 0.6, r: 0.3, lfoT: 'pitch', lfoR: 4.5, lfoD: 0.04, gain: 0.9 },
+  'Dark Pluck': { o1w: 'w:lead_bounce', o2lvl: 0, uni: 2, uniDet: 8, uniSpr: 0.6, cutoff: 1500, res: 3, fEnv: 0.55, fa: 0.001, fd: 0.25, fs: 0, fr: 0.2, a: 0.001, d: 0.5, s: 0, r: 0.25, gain: 0.95 },
+  'Dark Stab': { o1w: 'w:lead_bounce', o2w: 'sawtooth', o2fine: 8, o2lvl: 0.35, uni: 3, uniDet: 12, uniSpr: 0.8, cutoff: 3000, res: 1, fEnv: 0.3, fd: 0.2, a: 0.003, d: 0.35, s: 0.2, r: 0.15, gain: 0.55 },
+  'Dist Lead': { o1w: 'sawtooth', o2w: 'square', o2oct: 1, o2lvl: 0.4, uni: 3, uniDet: 14, uniSpr: 0.7, cutoff: 5000, res: 1.5, a: 0.005, d: 0.4, s: 0.7, r: 0.2, drive: 0.7, gain: 0.45 },
+  'Sine Lead': { o1w: 'sine', o2lvl: 0, cutoff: 12000, res: 0, a: 0.01, d: 0.3, s: 0.9, r: 0.2, lfoT: 'pitch', lfoR: 5, lfoD: 0.08, glide: 0.06, gain: 0.95 },
+  'Square Lead': { o1w: 'square', o2w: 'square', o2oct: -1, o2lvl: 0.3, cutoff: 3000, res: 2, fEnv: 0.3, fd: 0.25, a: 0.002, d: 0.3, s: 0.6, r: 0.12, gain: 0.55 },
+  'Whistle': { o1w: 'sine', o2w: 'sine', o2oct: 1, o2lvl: 0.15, noise: 0.05, cutoff: 6000, res: 0.5, a: 0.03, d: 0.2, s: 0.9, r: 0.15, lfoT: 'pitch', lfoR: 5.5, lfoD: 0.1, gain: 0.85 },
+  'Music Box': { o1w: 'sine', o2w: 'sine', o2oct: 2, o2lvl: 0, fm: 3.2, fmDec: 0.15, cutoff: 12000, a: 0.001, d: 1.2, s: 0, r: 0.8, velS: 0.7, gain: 1.1 },
+  'Dark Bell': { o1w: 'sine', o2w: 'sine', o2oct: 1, o2semi: 2, o2lvl: 0, fm: 3.5, fmDec: 0.9, cutoff: 5000, a: 0.001, d: 2.5, s: 0, r: 1.5, velS: 0.6, gain: 0.95 },
+  'Kalimba': { o1w: 'triangle', o2w: 'sine', o2oct: 2, o2lvl: 0, fm: 1.8, fmDec: 0.08, cutoff: 7000, a: 0.001, d: 0.7, s: 0, r: 0.4, gain: 1.05 },
+  'Marimba': { o1w: 'sine', o2w: 'sine', o2oct: 2, o2lvl: 0.2, fm: 1, fmDec: 0.05, cutoff: 9000, a: 0.001, d: 0.5, s: 0, r: 0.3, gain: 1.05 },
+  'Harp': { o1w: 'triangle', o2w: 'sawtooth', o2oct: 1, o2lvl: 0.15, cutoff: 3500, res: 1, fEnv: 0.4, fd: 0.3, a: 0.001, d: 1.5, s: 0, r: 1, gain: 0.95 },
+  'Synth Piano': { o1w: 'sawtooth', o2w: 'square', o2oct: 1, o2lvl: 0.25, uni: 2, uniDet: 6, uniSpr: 0.5, cutoff: 1600, res: 0.8, fEnv: 0.55, fa: 0.001, fd: 0.6, fs: 0.1, a: 0.002, d: 1.8, s: 0.1, r: 0.5, velS: 0.8, gain: 0.7 },
+  'Pizzicato': { o1w: 'sawtooth', o2w: 'sawtooth', o2fine: 6, o2lvl: 0.6, cutoff: 900, res: 1, fEnv: 0.7, fd: 0.12, a: 0.002, d: 0.22, s: 0, r: 0.15, gain: 0.9 },
+  'Horror Strings': { o1w: 'sawtooth', o2w: 'sawtooth', o2fine: -12, o2lvl: 0.8, uni: 6, uniDet: 30, uniSpr: 1, cutoff: 1800, res: 0.6, a: 0.5, d: 1, s: 0.9, r: 1.2, lfoT: 'pitch', lfoR: 0.3, lfoD: 0.15, gain: 0.5 },
+  'Choir Pad': { o1w: 'triangle', o2w: 'sawtooth', o2lvl: 0.3, uni: 5, uniDet: 16, uniSpr: 0.9, fType: 'bandpass', cutoff: 1100, res: 0.9, keyTr: 0.5, a: 0.6, d: 1, s: 0.9, r: 1.3, lfoT: 'filter', lfoR: 0.2, lfoD: 0.3, gain: 2 },
+  'Vapor Pad': { o1w: 'sawtooth', o2w: 'triangle', o2oct: 1, o2lvl: 0.4, uni: 4, uniDet: 20, uniSpr: 0.9, cutoff: 2200, res: 0.5, a: 0.8, d: 1.5, s: 0.8, r: 2, lfoT: 'pitch', lfoR: 0.5, lfoD: 0.06, drive: 0.1, gain: 0.6 },
+  'Noise Sweep': { o1w: 'sine', o1lvl: 0, o2lvl: 0, noise: 1, fType: 'bandpass', cutoff: 300, res: 3, keyTr: 0, fEnv: 0.9, fa: 2, fd: 0.1, fs: 1, fr: 0.5, a: 1.5, d: 0.2, s: 1, r: 0.6, gain: 1.4 },
+  'Square Bass': { o1w: 'square', o2lvl: 0, sub: 0.5, cutoff: 900, res: 1, keyTr: 0, fEnv: 0.3, fd: 0.15, a: 0.002, d: 0.3, s: 0.8, r: 0.08, glide: 0.04, velS: 0.4, gain: 1 },
+  'Wobble Bass': { o1w: 'sawtooth', o2w: 'square', o2oct: -1, o2lvl: 0.6, cutoff: 500, res: 6, keyTr: 0, lfoT: 'filter', lfoR: 2.25, lfoD: 0.8, drive: 0.3, a: 0.003, d: 0.3, s: 1, r: 0.1, gain: 0.9 },
 };
 
 const BASS_PRESETS = {

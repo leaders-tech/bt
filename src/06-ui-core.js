@@ -185,7 +185,7 @@ Object.assign(UI, {
 
   modal(o) {
     return new Promise(res => {
-      const wrap = h('div', { class: 'modal' });
+      const wrap = h('div', { class: 'modal' + (o.cls ? ' ' + o.cls : '') });
       const dlg = h('div', { class: 'dlg', role: 'dialog', 'aria-modal': 'true' });
       dlg.append(h('h2', { text: o.title }));
       const body = h('div', { class: 'dlgb' });
