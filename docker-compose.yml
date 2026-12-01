@@ -4,6 +4,13 @@ services:
       context: .
     expose:
       - "8080"
+    environment:
+      DB_PATH: /data/bt.sqlite3
+    volumes:
+      - bt_data:/data
     labels:
       tlfpaas.route: "web"
     restart: unless-stopped
+
+volumes:
+  bt_data:

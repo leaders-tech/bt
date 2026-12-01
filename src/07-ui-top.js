@@ -40,9 +40,11 @@ Object.assign(UI, {
     this.spec = h('canvas', { id: 'spec', hint: 'Спектр мастер-выхода' });
     const exp = h('button', { class: 'btn acc', 'data-learn': 'export', hint: 'Сохранить бит в WAV или MIDI', onclick: () => this.exportDialog() }, ico('dl'), h('span', { class: 'hide-s', text: 'Экспорт' }));
     this.storeBadge = $('#hint .store') || h('div', { class: 'store', hint: '' }, h('i'), h('span'));
+    this.storeBadge.onclick = () => { if (Store.backend === 'server') this.accountDialog(); };
+    this.bAcc = h('button', { class: 'btn ghost', id: 'btnAcc', hint: 'Аккаунт: вход, регистрация, проекты на любом устройстве', style: { display: 'none' }, onclick: () => this.accountDialog() }, ico('user'), h('span', { class: 'hide-s', text: 'Войти' }));
     top.append(bt, logo, file, this.bLearn, h('div', { class: 'grp' }, this.bUndo, this.bRedo), h('div', { class: 'sep hide-s' }),
       seg, h('div', { class: 'grp' }, this.bPlay, bStop, this.bRec, this.bMetro, this.bLoop), this.lcdTime, this.lcdBpm, h('div', { class: 'tk', 'data-learn': 'swing' }, h('span', { text: 'Свинг' }), this.kSwing),
-      h('div', { class: 'sep hide-s' }), pg, h('div', { class: 'grow' }), h('div', { class: 'tk' }, h('span', { text: 'Мастер' }), this.kMaster), this.spec, exp);
+      h('div', { class: 'sep hide-s' }), pg, h('div', { class: 'grow' }), h('div', { class: 'tk' }, h('span', { text: 'Мастер' }), this.kMaster), this.spec, this.bAcc, exp);
     $('#hint').append(this.storeBadge);
     this.onTransport();
     this.updateUndo();
@@ -102,9 +104,16 @@ Object.assign(UI, {
   updateStoreBadge() {
     if (!this.storeBadge) return;
     const cloud = Store.mode === 'cloud';
+    const srv = Store.backend === 'server';
     this.storeBadge.classList.toggle('cloud', cloud);
-    this.storeBadge.lastChild.textContent = cloud ? 'Облако' : 'В браузере';
-    this.storeBadge.dataset.hint = cloud ? 'Проекты сохраняются в твоём аккаунте Claude и доступны с любого устройства' : 'Проекты сохраняются в этом браузере. Для переноса используй «Файл → Скачать файл проекта»';
+    this.storeBadge.style.cursor = srv ? 'pointer' : '';
+    this.storeBadge.lastChild.textContent = srv ? (Store.user ? 'Аккаунт: ' + Store.user : 'В браузере · Войти') : cloud ? 'Облако' : 'В браузере';
+    this.storeBadge.dataset.hint = srv ? (Store.user ? 'Проекты сохраняются в аккаунте Bt и открываются на любом устройстве' : 'Проекты сохраняются только в этом браузере. Войди в аккаунт, чтобы они были доступны везде') : cloud ? 'Проекты сохраняются в твоём аккаунте Claude и доступны с любого устройства' : 'Проекты сохраняются в этом браузере. Для переноса используй «Файл → Скачать файл проекта»';
+    if (this.bAcc) {
+      this.bAcc.style.display = srv ? '' : 'none';
+      this.bAcc.lastChild.textContent = Store.user || 'Войти';
+      this.bAcc.classList.toggle('on', !!Store.user);
+    }
   },
 
   fillPatSel() {

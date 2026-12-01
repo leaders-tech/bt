@@ -335,9 +335,12 @@ async function saveFile(filename, data, mime) {
 
 const Store = {
   mode: 'local',
+  backend: null,
   db: null,
   uid: null,
+  user: null,
   ready: null,
+  inCloud: new Set(),
   init() {
     this.ready = (async () => {
       try {
@@ -345,12 +348,62 @@ const Store = {
         const user = await Caps.use('user');
         if (db && user) {
           const id = await user.id();
-          if (id) { this.db = db; this.uid = id; this.mode = 'cloud'; }
+          if (id) { this.db = db; this.uid = id; this.backend = 'claude'; this.mode = 'cloud'; }
         }
       } catch (e) { console.warn('cloud store unavailable', e); }
+      if (!this.backend && /^https?:$/.test(location.protocol)) {
+        try {
+          const r = await this.api('GET', '/api/me', null, 6000);
+          if (r && 'user' in r) { this.backend = 'server'; this.setUser(r.user); }
+        } catch (e) {}
+      }
       UI.updateStoreBadge && UI.updateStoreBadge();
     })();
     return this.ready;
+  },
+  setUser(u) {
+    this.user = u ? u.login : null;
+    this.mode = this.user ? 'cloud' : 'local';
+    this.inCloud.clear();
+    if (this.user) this.api('GET', '/api/projects').then(r => { for (const m of r.projects) this.inCloud.add(m.pid); }, () => {});
+    UI.updateStoreBadge && UI.updateStoreBadge();
+  },
+  async api(method, path, body, timeout) {
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), timeout || 30000);
+    let r;
+    try {
+      const send = method !== 'GET';
+      r = await fetch(path, { method, credentials: 'same-origin', signal: ctl.signal, headers: send ? { 'Content-Type': 'application/json' } : {}, body: send ? JSON.stringify(body || {}) : undefined });
+    } catch (e) { throw new Error(e.name === 'AbortError' ? 'Сервер долго не отвечает' : 'Нет связи с сервером'); }
+    finally { clearTimeout(tm); }
+    let data = null;
+    try { data = await r.json(); } catch (e) {}
+    if (r.status === 401 && this.backend === 'server' && this.user && path !== '/api/login' && path !== '/api/password') { this.setUser(null); }
+    if (!r.ok) throw Object.assign(new Error((data && data.error) || 'Ошибка сервера (' + r.status + ')'), { status: r.status });
+    return data;
+  },
+  async auth(kind, login, password) {
+    const r = await this.api('POST', kind === 'register' ? '/api/register' : '/api/login', { login, password });
+    this.setUser(r.user);
+    return r.user;
+  },
+  async logout() {
+    try { await this.api('POST', '/api/logout'); } catch (e) {}
+    this.setUser(null);
+  },
+  async changePassword(old, password) { await this.api('POST', '/api/password', { old, password }); },
+  localList() {
+    try { return JSON.parse(this.lsGet('beatok:index') || '[]').sort((a, b) => b.updated - a.updated); } catch (e) { return []; }
+  },
+  async importLocal() {
+    let n = 0;
+    for (const m of this.localList()) {
+      const raw = this.lsGet('beatok:p:' + m.pid);
+      if (!raw) continue;
+      try { await this.api('PUT', '/api/projects/' + encodeURIComponent(m.pid), { data: JSON.parse(raw) }); this.inCloud.add(m.pid); n++; } catch (e) { if (e.status !== 400) throw e; }
+    }
+    return n;
   },
   col() { return this.db.collection('data/users/' + this.uid); },
   lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -360,7 +413,13 @@ const Store = {
     if (!P) return;
     const withS = JSON.stringify({ proj: P, samples: Samples.used(P) });
     if (!Store.lsSet('beatok:auto', withS)) Store.lsSet('beatok:auto', JSON.stringify({ proj: P, samples: [] }));
+    Store.cloudAutosave();
   }, 700),
+  cloudAutosave: debounce(() => {
+    if (!P || Store.backend !== 'server' || !Store.user || !Store.inCloud.has(P.id)) return;
+    if (JSON.stringify(P) === Store.lastCloud) return;
+    Store.save(P).then(() => UI.updateStoreBadge && UI.updateStoreBadge(), () => {});
+  }, 5000),
   loadAuto() {
     const s = this.lsGet('beatok:auto');
     if (!s) return null;
@@ -368,18 +427,30 @@ const Store = {
   },
   async list() {
     await this.ready;
+    if (this.mode === 'cloud' && this.backend === 'server') {
+      const r = await this.api('GET', '/api/projects');
+      for (const m of r.projects) this.inCloud.add(m.pid);
+      return r.projects;
+    }
     if (this.mode === 'cloud') {
       const snap = await this.col().where('kind', '==', 'meta').get();
       return snap.docs.map(d => d.data()).filter(Boolean).sort((a, b) => b.updated - a.updated);
     }
-    try { return JSON.parse(this.lsGet('beatok:index') || '[]').sort((a, b) => b.updated - a.updated); } catch (e) { return []; }
+    return this.localList();
   },
   async save(proj) {
     await this.ready;
     const meta = { kind: 'meta', pid: proj.id, name: proj.name, bpm: proj.bpm, updated: Date.now() };
     let samples = Samples.used(proj);
     let dropped = false;
-    if (this.mode === 'cloud') {
+    if (this.mode === 'cloud' && this.backend === 'server') {
+      let data = { proj, samples };
+      if (JSON.stringify(data).length > 9.5e6) { samples = []; dropped = true; data = { proj, samples }; }
+      const snap = JSON.stringify(proj);
+      await this.api('PUT', '/api/projects/' + encodeURIComponent(proj.id), { data });
+      this.inCloud.add(proj.id);
+      this.lastCloud = snap;
+    } else if (this.mode === 'cloud') {
       let data = JSON.stringify({ proj, samples });
       if (data.length > 240000) { samples = []; dropped = true; data = JSON.stringify({ proj, samples }); }
       if (data.length > 250000) throw new Error('Проект слишком большой для облака. Сохрани его файлом.');
@@ -390,7 +461,7 @@ const Store = {
         dropped = true;
         if (!this.lsSet('beatok:p:' + proj.id, JSON.stringify({ proj, samples: [] }))) throw new Error('В браузере закончилось место. Сохрани проект файлом.');
       }
-      const idx = (await this.list()).filter(m => m.pid !== proj.id);
+      const idx = this.localList().filter(m => m.pid !== proj.id);
       idx.push(meta);
       this.lsSet('beatok:index', JSON.stringify(idx));
     }
@@ -398,6 +469,11 @@ const Store = {
   },
   async load(pid) {
     await this.ready;
+    if (this.mode === 'cloud' && this.backend === 'server') {
+      const data = await this.api('GET', '/api/projects/' + encodeURIComponent(pid));
+      this.inCloud.add(pid);
+      return data;
+    }
     let raw;
     if (this.mode === 'cloud') {
       const d = await this.col().doc('p-' + pid).get();
@@ -409,12 +485,15 @@ const Store = {
   },
   async remove(pid) {
     await this.ready;
-    if (this.mode === 'cloud') {
+    if (this.mode === 'cloud' && this.backend === 'server') {
+      await this.api('DELETE', '/api/projects/' + encodeURIComponent(pid));
+      this.inCloud.delete(pid);
+    } else if (this.mode === 'cloud') {
       await this.col().doc('p-' + pid).delete();
       await this.col().doc('m-' + pid).delete();
     } else {
       this.lsDel('beatok:p:' + pid);
-      const idx = (await this.list()).filter(m => m.pid !== pid);
+      const idx = this.localList().filter(m => m.pid !== pid);
       this.lsSet('beatok:index', JSON.stringify(idx));
     }
   },
@@ -429,5 +508,6 @@ async function loadProjectData(data) {
   if (Engine.ctx) Engine.rebuild();
   History.reset();
   UI.renderAll();
+  Store.lastCloud = JSON.stringify(P);
   Store.autosave();
 }

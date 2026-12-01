@@ -4,9 +4,11 @@ COPY build.mjs ./
 COPY src ./src
 RUN node build.mjs
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
-COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder /app/dist /usr/share/nginx/html
-USER nginx
+FROM node:22-alpine AS runtime
+WORKDIR /app
+COPY server ./server
+COPY --from=builder /app/dist ./dist
+RUN mkdir -p /data && chown node:node /data
+USER node
 EXPOSE 8080
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["node", "--disable-warning=ExperimentalWarning", "server/server.mjs"]

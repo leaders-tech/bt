@@ -31,7 +31,7 @@ Object.assign(UI, {
     }
     try {
       const r = await Store.save(P);
-      this.toast((Store.mode === 'cloud' ? 'Сохранено в облако: ' : 'Сохранено в браузере: ') + P.name);
+      this.toast((Store.mode === 'cloud' ? (Store.user ? 'Сохранено в аккаунт: ' : 'Сохранено в облако: ') : 'Сохранено в браузере: ') + P.name);
       if (r.dropped) this.modal({ title: 'Сохранено без сэмплов', body: 'Аудиофайлы сэмплов слишком большие, поэтому в списке проектов сохранились только ноты и настройки. Чтобы ничего не потерять, скачай файл проекта: Файл → Скачать файл проекта.', buttons: [{ label: 'Понятно', acc: true }] });
     } catch (e) {
       this.modal({ title: 'Не получилось сохранить', body: String(e && e.message || e), buttons: [{ label: 'Скачать файл проекта', action: () => this.downloadProject() }, { label: 'OK', acc: true }] });
@@ -49,7 +49,12 @@ Object.assign(UI, {
       const timer = new Promise(r => setTimeout(() => r('timeout'), 10000));
       try { items = await Promise.race([Store.list(), timer]); } catch (e) { items = 'error'; }
       if (items === 'timeout' || items === 'error') { status.textContent = 'Не удалось получить список проектов. Проверь интернет и попробуй ещё раз.'; return; }
-      status.textContent = Store.mode === 'cloud' ? 'Проекты в твоём аккаунте:' : 'Проекты в этом браузере:';
+      status.textContent = Store.mode === 'cloud' ? (Store.user ? 'Проекты в аккаунте «' + Store.user + '»:' : 'Проекты в твоём аккаунте:') : 'Проекты в этом браузере:';
+      if (Store.backend === 'server' && !Store.user) {
+        const go = h('button', { class: 'btn small acc', text: 'Войти' });
+        go.addEventListener('click', () => { close(null); this.accountDialog(); });
+        status.replaceChildren('Проекты в этом браузере. ', h('span', { text: 'Войди в аккаунт, чтобы они открывались на любом устройстве. ' }), go);
+      }
       list.replaceChildren();
       if (!items.length) list.append(h('div', { class: 'bnote', text: 'Пока пусто. Нажми «Сохранить текущий».' }));
       for (const m of items) {
@@ -189,5 +194,97 @@ Object.assign(UI, {
     const g = h('div', { class: 'keys' });
     for (const [k, d] of rows) g.append(h('kbd', { text: k }), h('span', { text: d }));
     this.modal({ title: 'Горячие клавиши', body: g, buttons: [{ label: 'Закрыть', acc: true }] });
+  },
+
+  accountDialog(mode) {
+    if (Store.backend !== 'server') return this.toast('Аккаунты работают только на сайте Bt');
+    if (Store.user) return this.accountInfo();
+    let kind = mode || 'login';
+    const body = h('form', { autocomplete: 'on', onsubmit: e => e.preventDefault() });
+    const seg = h('div', { class: 'seg', style: { marginBottom: '6px' } });
+    const bIn = h('button', { type: 'button', text: 'Вход' });
+    const bReg = h('button', { type: 'button', text: 'Регистрация' });
+    seg.append(bIn, bReg);
+    const login = h('input', { type: 'text', id: 'accLogin', name: 'username', autocomplete: 'username', maxlength: 24, autocapitalize: 'off', spellcheck: 'false' });
+    const pass = h('input', { type: 'password', id: 'accPass', name: 'password', maxlength: 200 });
+    const pass2 = h('input', { type: 'password', id: 'accPass2', autocomplete: 'new-password', maxlength: 200 });
+    const f2 = h('div', { class: 'field' }, h('label', { for: 'accPass2', text: 'Пароль ещё раз' }), pass2);
+    const note = h('p', { style: { margin: '4px 0 0', color: 'var(--dim)', fontSize: '13px' } });
+    const errEl = h('p', { style: { margin: '6px 0 0', color: 'var(--bad, #ff6b6b)', fontSize: '14px', minHeight: '18px' } });
+    body.append(seg,
+      h('div', { class: 'field' }, h('label', { for: 'accLogin', text: 'Логин' }), login),
+      h('div', { class: 'field' }, h('label', { for: 'accPass', text: 'Пароль' }), pass),
+      f2, note, errEl);
+    let dlgEl = null;
+    const sync = () => {
+      const reg = kind === 'register';
+      bIn.classList.toggle('on', !reg);
+      bReg.classList.toggle('on', reg);
+      f2.style.display = reg ? '' : 'none';
+      pass.autocomplete = reg ? 'new-password' : 'current-password';
+      note.textContent = reg ? 'Логин: от 3 до 24 символов (буквы, цифры, точка, _ и -). Пароль: минимум 6 символов. Восстановить пароль нельзя, так что запомни его.' : 'Проекты из аккаунта открываются на любом компьютере и телефоне.';
+      errEl.textContent = '';
+      const acc = dlgEl && dlgEl.querySelector('.dlgf .acc');
+      if (acc) acc.textContent = reg ? 'Создать аккаунт' : 'Войти';
+    };
+    bIn.addEventListener('click', () => { kind = 'login'; sync(); login.focus(); });
+    bReg.addEventListener('click', () => { kind = 'register'; sync(); login.focus(); });
+    sync();
+    let busy = false;
+    return this.modal({
+      title: 'Аккаунт Bt', body,
+      buttons: [{ label: 'Отмена', value: null }, { label: 'Войти', acc: true, action: async () => {
+        if (busy) return false;
+        const l = login.value.trim(), p = pass.value;
+        if (!l || !p) { errEl.textContent = 'Введи логин и пароль'; return false; }
+        if (kind === 'register' && p !== pass2.value) { errEl.textContent = 'Пароли не совпадают'; return false; }
+        busy = true;
+        errEl.textContent = '';
+        try { await Store.auth(kind, l, p); }
+        catch (e) { errEl.textContent = e.message || String(e); busy = false; return false; }
+        busy = false;
+        this.toast(kind === 'register' ? 'Аккаунт создан. Привет, ' + Store.user + '!' : 'Привет, ' + Store.user + '!');
+        setTimeout(() => this.offerImport(), 50);
+        return true;
+      } }],
+      mounted: d => { dlgEl = d; sync(); login.focus(); },
+    });
+  },
+
+  async offerImport() {
+    const n = Store.localList().length;
+    if (!n || !Store.user) return;
+    if (!(await this.confirm('Перенести проекты?', `В этом браузере сохранено проектов: ${n}. Перенести их в аккаунт «${Store.user}», чтобы они открывались везде? В браузере они тоже останутся.`, 'Перенести'))) return;
+    try { const k = await Store.importLocal(); this.toast('Перенесено в аккаунт: ' + k); }
+    catch (e) { this.toast('Не получилось перенести: ' + (e.message || e)); }
+  },
+
+  accountInfo() {
+    const n = Store.localList().length;
+    const body = h('div');
+    body.append(h('p', { style: { margin: '4px 0' } }, 'Ты вошёл как ', h('b', { text: Store.user }), '.'),
+      h('p', { style: { margin: '4px 0', color: 'var(--dim)' }, text: 'Проекты, сохранённые через «Файл → Сохранить», хранятся в аккаунте и открываются на любом устройстве. После первого сохранения изменения записываются в аккаунт сами.' }));
+    const buttons = [{ label: 'Выйти', action: async () => { await Store.logout(); this.toast('Ты вышел из аккаунта'); } }, { label: 'Сменить пароль', action: () => { setTimeout(() => this.passwordDialog(), 0); } }];
+    if (n) buttons.push({ label: 'Перенести из браузера (' + n + ')', action: async () => { try { const k = await Store.importLocal(); this.toast('Перенесено в аккаунт: ' + k); } catch (e) { this.toast('Не получилось: ' + (e.message || e)); } } });
+    buttons.push({ label: 'Закрыть', acc: true });
+    return this.modal({ title: 'Аккаунт Bt', body, buttons });
+  },
+
+  passwordDialog() {
+    const body = h('form', { onsubmit: e => e.preventDefault() });
+    const old = h('input', { type: 'password', id: 'pwOld', autocomplete: 'current-password' });
+    const p1 = h('input', { type: 'password', id: 'pwNew', autocomplete: 'new-password' });
+    const p2 = h('input', { type: 'password', id: 'pwNew2', autocomplete: 'new-password' });
+    const errEl = h('p', { style: { margin: '6px 0 0', color: 'var(--bad, #ff6b6b)', fontSize: '14px', minHeight: '18px' } });
+    body.append(h('div', { class: 'field' }, h('label', { for: 'pwOld', text: 'Старый пароль' }), old),
+      h('div', { class: 'field' }, h('label', { for: 'pwNew', text: 'Новый пароль' }), p1),
+      h('div', { class: 'field' }, h('label', { for: 'pwNew2', text: 'Новый пароль ещё раз' }), p2), errEl);
+    return this.modal({ title: 'Сменить пароль', body, buttons: [{ label: 'Отмена', value: null }, { label: 'Сменить', acc: true, action: async () => {
+      if (p1.value !== p2.value) { errEl.textContent = 'Пароли не совпадают'; return false; }
+      try { await Store.changePassword(old.value, p1.value); }
+      catch (e) { errEl.textContent = e.message || String(e); return false; }
+      this.toast('Пароль изменён. На других устройствах нужно войти заново.');
+      return true;
+    } }] });
   },
 });

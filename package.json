@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node build.mjs && node tests/smoke.mjs /tmp && node tests/flows.mjs && node tests/full.mjs && node tests/learn.mjs",
+    "test": "node build.mjs && node tests/smoke.mjs /tmp && node tests/flows.mjs && node tests/full.mjs && node tests/learn.mjs && node tests/accounts.mjs",
+    "start": "node build.mjs && node --disable-warning=ExperimentalWarning server/server.mjs",
     "levels": "node build.mjs && node tests/levels.mjs"
   },
   "devDependencies": {
