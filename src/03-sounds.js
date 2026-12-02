@@ -43,13 +43,24 @@ function specDb(S, b, t) {
     }
   }
   const n = T.length;
-  const sl = Math.min(-20, (row[n - 1] - row[n - 2]) / (T[n - 1] - T[n - 2]));
+  const sl = Math.min(-45, (row[n - 1] - row[n - 2]) / (T[n - 1] - T[n - 2]));
   return row[n - 1] + sl * (t - T[n - 1]);
 }
 
 const _specCache = new Map();
+function cleanSpec(S) {
+  if (S._clean) return;
+  for (const row of S.db) for (let j = 5; j < row.length; j++) row[j] = Math.min(row[j], row[j - 1]);
+  Object.defineProperty(S, '_clean', { value: true });
+}
+
+function specLowCut(name) {
+  return name[0] === 'h' || name[0] === 'o' ? 320 : name[0] === 'c' ? 240 : 200;
+}
+
 function specBuffer(ctx, name, dec, tone, lowCut) {
   const S = SOUND_DATA.specs[name];
+  cleanSpec(S);
   const sr = ctx.sampleRate;
   const key = name + '|' + sr + '|' + dec.toFixed(2) + '|' + tone.toFixed(2) + '|' + lowCut;
   if (_specCache.has(key)) return _specCache.get(key);
@@ -58,7 +69,7 @@ function specBuffer(ctx, name, dec, tone, lowCut) {
   let tEnd = T[T.length - 1] * dec;
   for (let tt = T[T.length - 1]; tt < 3; tt += 0.02) {
     let mx = -200;
-    for (let b = 0; b < S.db.length; b++) mx = Math.max(mx, specDb(S, b, tt));
+    for (let b = 0; b < S.db.length; b++) if (!(lowCut && SPEC_EDGES[b + 1] <= lowCut)) mx = Math.max(mx, specDb(S, b, tt));
     if (mx < -60) { tEnd = tt * dec; break; }
     tEnd = tt * dec;
   }
@@ -136,7 +147,7 @@ function playSpecDrum(ctx, V, p, t, lvl, tr, dest) {
   if (!S) return t + 0.1;
   const dec = Math.max(0.1, p.decay);
   const hasK = !!S.kf;
-  const { buf } = specBuffer(ctx, name, dec, p.tone, hasK ? 200 : 120);
+  const { buf } = specBuffer(ctx, name, dec, p.tone, specLowCut(name));
   const src = V.add(ctx.createBufferSource());
   src.buffer = buf;
   src.playbackRate.value = tr;
