@@ -96,6 +96,7 @@ Object.assign(UI, {
     if (ctrl && (k.toLowerCase() === 'y' || (e.shiftKey && k.toLowerCase() === 'z'))) { e.preventDefault(); History.redo(); return; }
     if (ctrl && k.toLowerCase() === 's') { e.preventDefault(); this.saveProject(); return; }
     if (ctrl && k.toLowerCase() === 'o') { e.preventDefault(); this.projectsDialog(); return; }
+    if (this.lastArea === 'playlist' && this.botTab === 'playlist' && this.plKeys(e)) { e.preventDefault(); return; }
     if (this.topTab === 'roll' && $('#vRoll').classList.contains('on') && this.rollKeys(e)) { e.preventDefault(); return; }
     if (ctrl || e.altKey) return;
     if (k === '[' || k === ']') { this.kbOct = clamp(this.kbOct + (k === ']' ? 1 : -1), 1, 7); this.toast('Октава клавиатуры: C' + (this.kbOct - 1)); return; }

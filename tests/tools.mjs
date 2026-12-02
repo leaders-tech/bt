@@ -138,6 +138,48 @@ const r = await ev(async () => {
 ok('quiet note really quiet', r.quietL < r.loud * 0.2, JSON.stringify(r));
 ok('per-note pan left', r.quietR < r.quietL * 0.2, JSON.stringify(r));
 
+
+await ev(async () => { await window.__load(Bt.TEMPLATES.zanovo()); Bt.UI.showTab('bot', 'playlist'); });
+await page.waitForTimeout(300);
+const box = await page.locator('#vPlaylist canvas').boundingBox();
+const geo = await ev(() => { const G = Bt.UI.plGeo(); return { x0: G.x(0), x8: G.x(8 * 16), x30: G.x(30 * 16), y0: G.y(0), y3: G.y(3), TRH: 44, n: Bt.P.playlist.clips.length }; });
+await page.keyboard.down('Control');
+await page.mouse.move(box.x + geo.x8 + 20, box.y + geo.y0 + 5);
+await page.mouse.down();
+await page.mouse.move(box.x + geo.x30 + 20, box.y + geo.y3 - 5, { steps: 6 });
+await page.mouse.up();
+await page.keyboard.up('Control');
+let selN = await ev(() => Bt.UI.plSelected().length);
+ok('playlist band select', selN === 5, String(selN));
+const before = await ev(() => Bt.UI.plSelected().map(c => c.s));
+await page.mouse.move(box.x + geo.x8 + 30, box.y + geo.y0 + 22);
+await page.mouse.down();
+await page.mouse.move(box.x + geo.x8 + 30 + 16 * 6 * 2, box.y + geo.y0 + 22, { steps: 6 });
+await page.mouse.up();
+const after = await ev(() => Bt.UI.plSelected().map(c => c.s));
+ok('playlist group move', after.every((s, i) => s === before[i] + 32), JSON.stringify([before, after]));
+await page.keyboard.press('Control+d');
+ok('playlist duplicate', (await ev(() => Bt.P.playlist.clips.length)) === geo.n + 5);
+await page.keyboard.press('Delete');
+ok('playlist delete selection', (await ev(() => Bt.P.playlist.clips.length)) === geo.n);
+await page.keyboard.press('Control+a');
+ok('playlist select all', (await ev(() => Bt.UI.plSelected().length)) === geo.n);
+await page.keyboard.press('Escape');
+ok('playlist esc', (await ev(() => Bt.UI.plSelected().length)) === 0);
+await page.keyboard.down('Control');
+await page.mouse.move(box.x + geo.x0 + 2, box.y + 10);
+await page.mouse.down();
+await page.mouse.move(box.x + geo.x8 + 2, box.y + 10, { steps: 4 });
+await page.mouse.up();
+await page.keyboard.up('Control');
+ok('playlist ruler range', (await ev(() => Bt.UI.plSelected().length)) === 1, String(await ev(() => Bt.UI.plSelected().length)));
+await page.keyboard.press('Control+c');
+await ev(() => Bt.Engine.seek(64 * 16));
+await page.keyboard.press('Control+v');
+ok('playlist paste at cursor', (await ev(() => Bt.P.playlist.clips.some(c => c.s === 64 * 16))));
+await ev(() => Bt.History.undo());
+ok('undo paste', (await ev(() => Bt.P.playlist.clips.length)) === geo.n);
+
 console.log('errors', JSON.stringify(errors));
 await browser.close();
 if (fail || errors.length) { console.log('FAILED ' + fail); process.exit(1); }

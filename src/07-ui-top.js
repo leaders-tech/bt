@@ -156,6 +156,7 @@ Object.assign(UI, {
         P.patterns.splice(P.patterns.indexOf(pat) + 1, 0, c); P.curPat = c.id; History.commit('Клон'); this.renderAll();
       } },
       { label: 'Очистить ноты', action: () => { pat.notes = {}; History.commit('Очистить'); this.renderAll(); } },
+      { label: 'Выделить все его клипы в Playlist', action: () => { this.plSel = new Set(P.playlist.clips.filter(c => c.p === pat.id)); this.showTab('bot', 'playlist'); this.lastArea = 'playlist'; this.plSelInfo(); this.drawPlaylist(); } },
       { swatches: PALETTE, pick: c => { pat.color = c; History.commit('Цвет'); this.renderAll(); } },
       '-',
       { label: 'Удалить паттерн', disabled: P.patterns.length < 2, action: async () => {
