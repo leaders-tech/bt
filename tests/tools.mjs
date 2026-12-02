@@ -180,6 +180,24 @@ ok('playlist paste at cursor', (await ev(() => Bt.P.playlist.clips.some(c => c.s
 await ev(() => Bt.History.undo());
 ok('undo paste', (await ev(() => Bt.P.playlist.clips.length)) === geo.n);
 
+
+const sp = await ev(async () => {
+  await window.__load(Bt.TEMPLATES.zanovo());
+  const P = Bt.P;
+  const lead = P.channels.find(c => c.role === 'lead');
+  const mel = P.patterns.find(x => x.role === 'mel');
+  P.curPat = mel.id;
+  const n0 = mel.notes[lead.id].length;
+  Bt.UI.splitForPattern(lead);
+  const c = Bt.P.channels[Bt.P.channels.indexOf(Bt.P.channels.find(x => x.role === 'lead')) + 1];
+  const m2 = Bt.P.patterns.find(x => x.role === 'mel');
+  const used = Bt.P.channels.filter(x => x.mixer === c.mixer).length;
+  const buf = await Bt.Engine.render({ mode: 'pattern', loops: 1, tail: 0.2, normalize: false });
+  let pk = 0; const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+  return { moved: (m2.notes[c.id] || []).length === n0 && !m2.notes[Bt.P.channels.find(x => x.role === 'lead').id], ownIns: used === 1 && c.mixer > 0, fx: Bt.P.mixer[c.mixer].fx.length, pk };
+});
+ok('split for pattern', sp.moved && sp.ownIns && sp.pk > 0.01, JSON.stringify(sp));
+
 console.log('errors', JSON.stringify(errors));
 await browser.close();
 if (fail || errors.length) { console.log('FAILED ' + fail); process.exit(1); }

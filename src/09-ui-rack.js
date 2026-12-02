@@ -223,6 +223,38 @@ Object.assign(UI, {
     ]);
   },
 
+  splitForPattern(ch) {
+    const pat = curPat();
+    const notes = pat && pat.notes[ch.id];
+    if (!notes || !notes.length) return this.toast('В паттерне «' + (pat ? pat.name : '') + '» у канала ' + ch.name + ' нет нот');
+    const used = new Set(P.channels.map(c => c.mixer));
+    let ins = -1;
+    for (let i = 1; i < P.mixer.length; i++) if (!used.has(i) && !P.mixer[i].fx.length && !P.mixer[i].name) { ins = i; break; }
+    if (ins < 0) { P.mixer.push(makeInsertData('')); ins = P.mixer.length - 1; }
+    const c = deep(ch);
+    delete c.role;
+    c.id = uid('c');
+    c.name = (ch.name + ' · ' + pat.name).slice(0, 28);
+    c.mixer = ins;
+    const src = ch.mixer > 0 ? P.mixer[ch.mixer] : null;
+    const m = src ? deep(src) : makeInsertData('');
+    m.name = c.name;
+    m.solo = false;
+    for (const f of m.fx) f.id = uid('f');
+    P.mixer[ins] = m;
+    P.channels.splice(P.channels.indexOf(ch) + 1, 0, c);
+    pat.notes[c.id] = notes;
+    delete pat.notes[ch.id];
+    const g = Engine.graph;
+    if (g) { if (!g.inserts[ins]) g.makeInsert(ins); g.rebuildFx(ins); g.updateInsert(ins); g.syncChannels(); }
+    History.commit('Отдельный микшер');
+    this.selCh = c.id;
+    this.selIns = ins;
+    this.renderAll();
+    this.showTab('bot', 'mixer');
+    this.toast('Готово: в «' + pat.name + '» теперь играет ' + c.name + ' через дорожку микшера ' + ins + (src ? ' (эффекты скопированы с дорожки ' + ch.mixer + ')' : '') + '. Меняй её — другие паттерны не изменятся.');
+  },
+
   channelMenu(ch, x, y) {
     const pat = curPat();
     const fill = n => () => {
@@ -259,6 +291,7 @@ Object.assign(UI, {
         if (pat.notes[ch.id]) pat.notes[c.id] = deep(pat.notes[ch.id]);
         Engine.graph && Engine.graph.syncChannels(); History.commit('Клон'); this.renderAll();
       } },
+      { label: 'Отдельный микшер для этого паттерна', action: () => this.splitForPattern(ch) },
       { label: 'Переместить вверх', disabled: idx === 0, action: () => { P.channels.splice(idx, 1); P.channels.splice(idx - 1, 0, ch); History.commit('Порядок'); this.renderRack(); } },
       { label: 'Переместить вниз', disabled: idx === P.channels.length - 1, action: () => { P.channels.splice(idx, 1); P.channels.splice(idx + 1, 0, ch); History.commit('Порядок'); this.renderRack(); } },
       { label: 'Удалить канал', action: async () => {
